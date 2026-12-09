@@ -1,1 +1,28 @@
-{"name":"neet-mock-analyzer","version":"1.0.0","private":true,"scripts":{"dev":"next dev","build":"next build","start":"next start","typecheck":"tsc --noEmit","test":"vitest run"},"dependencies":{"next":"15.5.6","react":"^19.1.1","react-dom":"^19.1.1","pdfjs-dist":"^5.4.149","tesseract.js":"^6.0.1","lucide-react":"^0.468.0"},"devDependencies":{"@types/node":"^22.15.30","@types/react":"^19.1.8","@types/react-dom":"^19.1.7","typescript":"^5.9.3","vitest":"^3.2.4"}}
+{
+  "name": "neet-mock-analyzer",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "next": "15.5.6",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1",
+    "pdfjs-dist": "^5.4.149",
+    "tesseract.js": "^6.0.1",
+    "lucide-react": "^0.468.0",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.30",
+    "@types/react": "^19.1.8",
+    "@types/react-dom": "^19.1.7",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
+  }
+}
