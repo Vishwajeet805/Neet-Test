@@ -32,6 +32,10 @@ export function HistoricalResultImport({ userId }: { userId: string }) {
   const update = <K extends keyof ImportedResultDraft,>(key: K, value: ImportedResultDraft[K]) => {
     setDraft(current => current ? { ...current, [key]: value } : current);
   };
+  const updateSubject = (index: number, key: "correct" | "wrong" | "skipped" | "marks" | "maxMarks", raw: string) => {
+    const value = raw === "" ? null : Number(raw);
+    setDraft(current => current ? { ...current, subjectStats: current.subjectStats.map((row, rowIndex) => rowIndex === index ? { ...row, [key]: value } : row) } : current);
+  };
   const save = async () => {
     if (!draft) return;
     if (!draft.testName.trim() || draft.testName.length > 100) { setError("Enter a test name of 1–100 characters."); return; }
@@ -75,13 +79,13 @@ export function HistoricalResultImport({ userId }: { userId: string }) {
         <label>Accuracy %<input type="number" min="0" max="100" step="0.01" value={draft.accuracy ?? ""} onChange={event => update("accuracy", event.target.value === "" ? null : Number(event.target.value))}/></label>
       </div>
       <p className="legacy-import-source">Source: {draft.sourceFileName} · Subject rows detected: {draft.subjectStats.length}</p>
-      {draft.subjectStats.length > 0 && <div className="legacy-import-subjects">{draft.subjectStats.map(subject => <span key={subject.name}>{subject.name}: {subject.marks ?? "—"} / {subject.maxMarks ?? "—"}</span>)}</div>}
+      {draft.subjectStats.length > 0 && <div className="legacy-import-subject-editor"><h4>Subject-wise values — review and correct</h4>{draft.subjectStats.map((subject, index) => <div className="legacy-import-subject-row" key={subject.name}><strong>{subject.name}</strong>{(["correct", "wrong", "skipped", "marks", "maxMarks"] as const).map(key => <label key={key}>{key === "maxMarks" ? "Max marks" : key}<input type="number" min="0" step="0.25" value={subject[key] ?? ""} onChange={event => updateSubject(index, key, event.target.value)}/></label>)}</div>)}</div>}
       <div className="legacy-import-actions"><button type="button" onClick={() => setDraft(null)} className="legacy-import-cancel">Cancel</button><button type="button" onClick={() => void save()} disabled={saving}>{saving ? "Saving…" : "Confirm & add to history"}</button></div>
     </div>}
     <div className="legacy-import-list">
       <h3>Imported result records ({rows.length})</h3>
       {rows.length === 0 ? <p className="muted">No historical PDFs imported yet.</p> : rows.map(row => <article key={row.id}>
-        <div><strong>{row.testName}</strong><small>{row.examDate || "Date not recorded"} · Imported {new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(row.importedAt))}</small></div>
+        <div className="legacy-import-record-main"><strong>{row.testName}</strong><small>{row.examDate || "Date not recorded"} · Imported {new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(row.importedAt))}</small><small>{row.correct ?? "—"} correct · {row.wrong ?? "—"} wrong · {row.skipped ?? "—"} skipped · {row.accuracy === null ? "—" : `${row.accuracy}%`} accuracy</small>{row.subjectStats.length > 0 && <small>{row.subjectStats.map(subject => `${subject.name}: ${subject.marks ?? "—"}/${subject.maxMarks ?? "—"}`).join(" · ")}</small>}</div>
         <b>{row.score} / {row.maxMarks}</b>
       </article>)}
     </div>
