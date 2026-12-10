@@ -30,7 +30,7 @@ export function AttemptDetails({ userId }: { userId: string }) {
   if (!attempt) return <div className="wrap records-page"><h1>Attempt not found</h1><p className="muted">This attempt may not exist or may not belong to this account.</p><Link to="/history">← Back to history</Link></div>;
   const result = attempt.result;
   return <div className="wrap records-page">
-    <p className="eyebrow">ATTEMPT REVIEW</p><h1>NEET OMR Practice</h1>
+    <p className="eyebrow">ATTEMPT REVIEW</p><h1>{attempt.testName || "NEET OMR Practice"}</h1>
     <p className="muted">{formatDate(attempt.createdAt)} · Last updated {formatDate(attempt.updatedAt)}</p>
     {error && <div className="records-notice">Cloud history warning: {error}</div>}
     <div className="attempt-detail-actions"><Link to="/history">← History</Link><Link className="cta" to={`/exam?attemptId=${encodeURIComponent(attempt.id)}`}>Restore / continue this attempt →</Link></div>
