@@ -22,6 +22,22 @@ describe("mergeAttemptSnapshots", () => {
     expect(merged.find(row => row.id === "a")?.updatedAt).toBe(30);
   });
 
+  it("orders by latest activity rather than creation date", () => {
+    const merged = mergeAttemptSnapshots(
+      [snapshot("a", 30, 1), snapshot("b", 20, 100)],
+      [snapshot("c", 15, 200)],
+    );
+    expect(merged.map(row => row.id)).toEqual(["a", "b", "c"]);
+  });
+
+  it("uses a deterministic ID order when activity timestamps are equal", () => {
+    const merged = mergeAttemptSnapshots(
+      [snapshot("z", 10), snapshot("a", 10)],
+      [],
+    );
+    expect(merged.map(row => row.id)).toEqual(["a", "z"]);
+  });
+
   it("does not duplicate an attempt found in local and cloud storage", () => {
     expect(mergeAttemptSnapshots([snapshot("a", 10)], [snapshot("a", 10)])).toHaveLength(1);
   });
