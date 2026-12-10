@@ -1,6 +1,6 @@
 # Product Specification — NEET OMR Practice
 
-> Last updated: 2026-12-11 (Cloud Backup Recovery controls).
+> Last updated: 2026-12-11 (Secure admin dashboard foundation).
 
 ## 1. Product scope
 
@@ -49,7 +49,7 @@ History also displays cloud backup readiness: whether cloud backup is configured
 - Never ship service-role credentials to the browser; use only project URL and publishable/anon key.
 - Admin role and dashboard are deferred; no student-controlled metadata can grant admin access.
 
-## 5. Failure behaviour
+### Administrator access\n\nAdministrator roles are stored in the non-exposed private.user_roles table. Browser clients have no table privileges and cannot self-assign roles. The public is_admin() RPC is executable only by authenticated users and returns a boolean from the private role table. The get_admin_dashboard() RPC verifies the caller is an administrator before returning aggregate platform counts and student account activity. The RPC runs with a fixed search_path and returns only required summary fields, not full attempt payloads or answer-key paths. An additional SELECT policy permits administrators to read attempt rows at the database layer; existing student ownership policies remain in place. The initial administrator is seeded by exact email match to an existing auth.users record in the migration.\n\n## 5. Failure behaviour
 
 - IndexedDB save failure is surfaced; do not claim local save succeeded.
 - Cloud failure must not discard a successfully saved local attempt.
