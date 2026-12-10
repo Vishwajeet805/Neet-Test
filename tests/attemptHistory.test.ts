@@ -13,12 +13,13 @@ function snapshot(id: string, updatedAt: number, createdAt = updatedAt): LocalAt
 }
 
 describe("mergeAttemptSnapshots", () => {
-  it("keeps the newest snapshot per attempt and retains separate attempts", () => {
+  it("keeps the newest snapshot per attempt and orders by latest activity", () => {
     const merged = mergeAttemptSnapshots(
       [snapshot("a", 10), snapshot("b", 20)],
       [snapshot("a", 30), snapshot("c", 15)],
     );
-    expect(merged.map(row => row.id)).toEqual(["b", "c", "a"]);
+    // Attempt a has the newest snapshot (updatedAt=30), so it must be first.
+    expect(merged.map(row => row.id)).toEqual(["a", "b", "c"]);
     expect(merged.find(row => row.id === "a")?.updatedAt).toBe(30);
   });
 
