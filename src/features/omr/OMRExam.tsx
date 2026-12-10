@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { OPTIONS, SUBJECTS, TEST_DURATION_SECONDS, TOTAL_QUESTIONS, type ExamStage, type OptionValue, type ResultFilter } from "./constants";
+import { OPTIONS, SUBJECTS, TEST_DURATION_SECONDS, TOTAL_QUESTIONS, type OptionValue, type ResultFilter } from "./constants";
 import { parseAnswerKeyText } from "./answerKeyParser";
 import { extractTextFromPdf } from "./pdf";
 import { calculateResult } from "./scoring";
