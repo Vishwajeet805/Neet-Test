@@ -11,7 +11,7 @@ export function mergeAttemptSnapshots(local: LocalAttempt[], cloud: LocalAttempt
     const previous = byId.get(attempt.id);
     if (!previous || attempt.updatedAt >= previous.updatedAt) byId.set(attempt.id, attempt);
   }
-  return [...byId.values()].sort((a,b) => b.createdAt-a.createdAt);
+  return [...byId.values()].sort((a,b) => b.updatedAt-a.updatedAt);
 }
 
 export async function loadAttemptHistory(userId: string): Promise<AttemptHistoryResult> {
