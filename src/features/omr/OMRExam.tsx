@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";\nimport { useSearchParams } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { OPTIONS, SUBJECTS, TEST_DURATION_SECONDS, TOTAL_QUESTIONS, type ExamStage, type OptionValue, type ResultFilter } from "./constants";
 import { parseAnswerKeyText } from "./answerKeyParser";
 import { extractTextFromPdf } from "./pdf";
@@ -24,6 +25,8 @@ function createAttempt(userId: string): LocalAttempt {
   };
 }
 export function OMRExam({ userId }: { userId: string }) {
+  const [searchParams] = useSearchParams();
+  const requestedAttemptId = searchParams.get("attemptId");
   const [attempt, setAttempt] = useState<LocalAttempt | null>(null);
   const [loading, setLoading] = useState(true);
   const [saveStatus, setSaveStatus] = useState<"saving" | "saved" | "error">("saved");
@@ -76,6 +79,16 @@ export function OMRExam({ userId }: { userId: string }) {
         }
         const newest = [local, cloud].filter((value): value is LocalAttempt => value !== null)
           .sort((left, right) => right.updatedAt - left.updatedAt)[0] ?? null;
+        if (requestedAttemptId && !newest) {
+          setError("This selected attempt is not available in local storage or your cloud account. Check your connection and try again.");
+        }
+        if (newest && requestedAttemptId) {
+          try { await saveAttempt(newest); }
+          catch (reason) {
+            setError(reason instanceof Error ? `Selected attempt could not be saved locally: ${reason.message}` : "Selected attempt could not be saved locally.");
+            return;
+          }
+        }
         setAttempt(newest);
       }).finally(() => { if (active) setLoading(false); });
     }).catch(reason => {
