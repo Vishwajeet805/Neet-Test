@@ -13,16 +13,16 @@ export interface ParsedAnswerKey {
 export function parseAnswerKeyText(text: string): ParsedAnswerKey {
   const answers: Array<OptionValue | null> = Array(TOTAL_QUESTIONS).fill(null);
   const found = new Set<number>();
-  const pair = /(?:^|[\\s,;|])(?:Q\\s*\\.?\\s*)?(\\d{1,3})\\s*[.)\\-:=]?\\s*\\(?\\s*([1-4])\\s*\\)?(?=$|[\\s,;|])/gi;
+  const pair = /(?:^|[\s,;|])(?:Q\s*\.?\s*)?(\d{1,3})\s*[.)\-:=]?\s*\(?\s*([1-4])\s*\)?(?=$|[\s,;|])/gi;
 
-  for (const rawLine of text.replace(/\\r/g, "\\n").split("\\n")) {
+  for (const rawLine of text.replace(/\r/g, "\n").split("\n")) {
     const line = rawLine.trim();
     if (!line) continue;
     const matches = [...line.matchAll(pair)];
     if (!matches.length) continue;
 
     // Reject any row that contains headings, labels, or prose around the pairs.
-    const residue = line.replace(pair, "").replace(/[\\s,;|()[\\].:=\\-]/g, "");
+    const residue = line.replace(pair, "").replace(/[\s,;|()[\].:=\-]/g, "");
     if (residue.length > 0) continue;
 
     for (const match of matches) {
