@@ -1,6 +1,6 @@
 # NEET Practice Platform — Roadmap
 
-> Living delivery plan. Last updated: 2026-12-10 (Attempt Detail & Recovery milestone).
+> Living delivery plan. Last updated: 2026-12-10 (cloud Data API grants and history diagnosis).
 
 ## Product goal
 
@@ -37,6 +37,7 @@ Students solve their own physical NEET paper, record options in the 180-question
 - [x] Upgrade existing IndexedDB databases to version 2 and create the pending-sync store without deleting existing attempts.
 - [x] Expose local history and pending-sync acknowledgement APIs used by the history and retry queue.
 - [x] Retry pending cloud snapshots on workspace restore and network reconnect.
+- [x] Grant minimum Data API table privileges to authenticated for public.omr_attempts; anon remains denied and RLS remains the row-level boundary.
 - [ ] Verify two-user RLS isolation and private PDF download using two real student accounts.
 - [ ] Add cross-device simultaneous-edit conflict resolution.
 - [ ] Add interrupted-upload and browser-restart end-to-end tests.
@@ -55,7 +56,9 @@ Students solve their own physical NEET paper, record options in the 180-question
 
 - [x] Resolve Vercel TypeScript build errors by implementing the missing IndexedDB persistence APIs and removing an unused import.
 - [x] Make history ordering deterministic by latest updatedAt, with an ID tie-breaker; add regression coverage where createdAt conflicts with updatedAt.
-
+- [x] Diagnose cloud history access failure: authenticated table privileges were missing even though owner-scoped RLS policies existed.
+- [x] Apply and verify SELECT/INSERT/UPDATE/DELETE grants for authenticated and confirm anon has no SELECT privilege.
+- [ ] Verify history refresh in the deployed app using a real signed-in student session.
 - [ ] Test offline, reconnect, interrupted upload, storage quota and browser restart in real browsers.
 - [ ] Test RLS with two independent student identities.
 - [ ] Test answer-key PDF privacy and download permissions.

@@ -1,6 +1,6 @@
 # NEET Practice Platform — React Migration
 
-This branch introduces the React + Vite + TypeScript foundation while preserving the original Vanilla JS application under legacy/ as the migration reference.
+This repository contains the React + Vite + TypeScript student application while preserving the original Vanilla JS application under legacy/ as the migration reference.
 
 ## What this application does
 
@@ -15,16 +15,6 @@ Students already have their own physical NEET question paper. They solve it on p
 - [Agent & contributor rules](docs/agents.md) — mandatory engineering, testing, security, and documentation-update rules.
 
 Documentation is part of implementation: update relevant docs in the same commit/PR as every code, schema, configuration, or workflow change.
-
-## Current migration deliverable
-
-- React 19 + Vite + TypeScript foundation.
-- Supabase JS client configuration.
-- Email/password signup and login scaffold.
-- Session restoration and protected student routes.
-- Student dashboard shell.
-- Initial React OMR workflow with local IndexedDB attempt persistence, PDF answer-key extraction, manual key correction, scoring, analysis, and print-to-PDF.
-- Original app retained under legacy/.
 
 ## Run locally
 
@@ -50,16 +40,18 @@ Create a Supabase project, copy its Project URL and publishable/anon key into .e
 
 ## Current status
 
-The React OMR workflow now has an initial local-first implementation. The OMR workflow now includes authenticated Supabase attempt backup, a restart-safe local sync outbox, private answer-key PDF storage, student test history, dashboard statistics, subject-level performance summaries, attempt detail review, selected-attempt recovery, and two-attempt comparison. Cross-device simultaneous-edit conflict resolution, real two-user RLS verification, and browser-level recovery tests remain pending. Automated parser/scoring tests and a GitHub Actions CI workflow are included. CI runs dependency audit, typecheck, tests, and production build. The 2026-12-10 run passed with 7 tests and zero high/critical npm audit findings; manual browser and persistence-failure testing is still required. Local IndexedDB is not a cloud backup and can be lost if browser site data is cleared. See roadmap.md for phase-level status.
-
+The React OMR workflow includes local-first IndexedDB persistence, PDF.js answer-key extraction, manual key correction, scoring, authenticated Supabase backup, a restart-safe local sync outbox, private answer-key PDF storage, student history, dashboard statistics, subject-level performance summaries, attempt detail review, selected-attempt recovery, and two-attempt comparison. Cross-device simultaneous-edit conflict resolution, real two-user RLS verification, private PDF access tests, and browser-level recovery tests remain pending. CI runs dependency audit, typecheck, tests, and production build. Local IndexedDB is not a cloud backup and can be lost if browser site data is cleared. See roadmap.md for phase-level status.
 
 ## Supabase cloud persistence setup
 
-1. Create a Supabase project and copy its Project URL and publishable (or anon) key into `.env.local` using `.env.example`.
+1. Create a Supabase project and copy its Project URL and publishable (or anon) key into .env.local using .env.example.
 2. In the Supabase Dashboard, open **SQL Editor**, paste and run `supabase/migrations/202612100001_omr_cloud_attempts.sql`.
-3. In Authentication settings, configure the allowed site URL and email confirmation settings for your deployment.
-4. Restart the Vite dev server and sign in again.
+3. Apply the additive table-grant migration `supabase/migrations/20261210182138_grant_authenticated_omr_attempt_access.sql` after the base table migration.
+4. In Authentication settings, configure the allowed site URL and email confirmation settings for your deployment.
+5. Restart the Vite dev server and sign in again.
 
-The OMR editor atomically saves locally to IndexedDB and its pending-sync outbox first. The outbox survives browser restarts and retries when the workspace opens or connectivity returns. Attempt snapshots are backed up to Supabase and answer-key PDFs are stored in a private bucket. Student history merges local attempts with the authenticated cloud records. Cloud sync errors do not delete or block the local copy.
+The OMR editor atomically saves locally to IndexedDB and its pending-sync outbox first. The outbox survives browser restarts and retries when the workspace opens or connectivity returns. Attempt snapshots are backed up to Supabase and answer-key PDFs are stored in a private bucket. Student history merges local attempts with authenticated cloud records. Cloud sync errors do not delete or block the local copy.
 
-Never put a service-role key in `.env.local` or any `VITE_*` variable. Use only the publishable/anon key in the browser.
+The Data API needs PostgreSQL grants as well as RLS policies. The grant migration gives authenticated students the minimum CRUD privileges on public.omr_attempts, while anon remains denied and the existing auth.uid()-based RLS policies continue to isolate each student's rows.
+
+Never put a service-role key in .env.local or any VITE_* variable. Use only the publishable/anon key in the browser.

@@ -1,6 +1,6 @@
 # Product Specification — NEET OMR Practice
 
-> Last updated: 2026-12-10 (Attempt Detail & Recovery milestone).
+> Last updated: 2026-12-10 (cloud Data API grants and history diagnosis).
 
 ## 1. Product scope
 
@@ -39,6 +39,7 @@ History merges all local attempts with rows returned by the authenticated cloud 
 
 - Supabase Auth identifies each student.
 - RLS is enabled and forced on public.omr_attempts; select/insert/update/delete policies require auth.uid() = user_id.
+- PostgreSQL table grants allow SELECT/INSERT/UPDATE/DELETE to authenticated only; anon has no table access. RLS continues to restrict every authenticated operation to rows where auth.uid() = user_id.
 - Private Storage policies require the first object path segment to equal auth.uid().
 - Students cannot access other students' rows or answer-key PDFs.
 - Never ship service-role credentials to the browser; use only project URL and publishable/anon key.
@@ -52,10 +53,11 @@ History merges all local attempts with rows returned by the authenticated cloud 
 - Do not delete a local attempt after cloud upload.
 - Pending sync snapshots survive browser restarts and are retried on next workspace restore or network reconnect.
 - A newer snapshot queued during an upload is never removed when an older snapshot succeeds.
+- Data API access requires both PostgreSQL table grants and RLS policies. A correct RLS policy alone does not grant access to a table through PostgREST.
 
 ## 6. Migration and verification
 
-The cloud attempt migration has been applied to the configured Supabase project. Database inspection confirmed the attempt table, RLS, four owner policies, private PDF bucket and four Storage owner policies. Two-user isolation and PDF privacy still require live authenticated testing.
+The cloud attempt migration has been applied to the configured Supabase project. Database inspection confirmed the attempt table, RLS, four owner policies, private PDF bucket and four Storage owner policies. A later live diagnosis found that the authenticated role lacked table DML grants, so the browser's history query could not reach the table. The additive grant migration has now been applied. Verification confirmed authenticated has SELECT/INSERT/UPDATE/DELETE, anon has no SELECT, and the table currently contains zero cloud attempt rows. The deployed browser history must still be refreshed with a real signed-in session to verify the complete user path. Two-user isolation and PDF privacy still require live authenticated testing.
 
 ## 7. Documentation contract
 

@@ -20,6 +20,7 @@
 16. Keep attempt writes and outbox writes in the same transaction. Acknowledgement must delete only the exact snapshot version that was successfully synced.
 17. Do not start admin work until student attempt persistence, history and privacy are stable.
 18. Keep attempt detail, restore and comparison views owner-scoped; never trust a URL attempt ID without verifying both the authenticated user and the stored attempt owner. Restore a selected cloud snapshot into IndexedDB before opening it for editing. Keep comparisons read-only.
+19. For every exposed Supabase table, grant only the minimum PostgreSQL privileges required by the intended client role, then enforce row ownership with RLS. RLS policies do not replace table grants. Keep anon access revoked for private student data.
 
 ## Supabase cloud sync
 
