@@ -17,7 +17,7 @@ Students already have physical question papers. They solve on paper, record thei
 
 ### Local-first and durable outbox
 
-IndexedDB is the immediate recovery source. Every meaningful attempt snapshot is saved locally before cloud sync is attempted. The attempt and its pending-sync outbox entry are written in one IndexedDB transaction. The outbox is keyed by attempt ID and retains the newest unsynced snapshot, including the answer-key Blob. Browser restart does not discard queued work. Cloud sync removes only the exact snapshot version acknowledged by Supabase; a newer edit queued during an upload remains pending.
+IndexedDB schema version 2 is the immediate recovery source. Upgrading from version 1 adds the pending-sync object store while preserving existing attempt records. The attempts and pending-sync stores are updated in one read-write transaction. Every meaningful attempt snapshot is saved locally before cloud sync is attempted. The attempt and its pending-sync outbox entry are written in one IndexedDB transaction. The outbox is keyed by attempt ID and retains the newest unsynced snapshot, including the answer-key Blob. Browser restart does not discard queued work. Cloud sync removes only the exact snapshot version acknowledged by Supabase; a newer edit queued during an upload remains pending. Local history reads are scoped by user ID, and pending snapshots are read from the outbox by owner.
 
 ### Cloud
 
