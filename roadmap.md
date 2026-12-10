@@ -75,3 +75,16 @@ Students solve their own physical NEET paper, record options in the 180-question
 ## Release gates
 
 Do not mark cloud persistence production-ready until two-user RLS isolation, offline retry/recovery and private PDF access are verified end-to-end.
+
+
+## Phase 7 — Named tests and historical result import (in progress)
+
+- [x] Require a test name before starting a new OMR attempt; retain backward compatibility for older snapshots.
+- [x] Show the test name in result, attempt history and attempt detail.
+- [x] Use a sanitized test name as the browser print document title so Save as PDF receives a useful default filename.
+- [x] Add selectable-text historical PDF parsing with an editable review step; no OCR dependency is needed for text-based PDFs.
+- [x] Store imported historical summaries separately from live OMR attempts so incomplete historical data cannot masquerade as 180 question-level responses.
+- [x] Add an owner-scoped Supabase table and account history view for imported summaries.
+- [ ] Validate parser against multiple historical PDF variants and verify all fields before relying on automatic extraction.
+- [ ] Apply the imported-results migration after review/merge and verify owner isolation with two student accounts.
+- [ ] Verify print-to-PDF filename behaviour in Chrome and Edge.
