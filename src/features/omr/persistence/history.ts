@@ -11,7 +11,14 @@ export function mergeAttemptSnapshots(local: LocalAttempt[], cloud: LocalAttempt
     const previous = byId.get(attempt.id);
     if (!previous || attempt.updatedAt >= previous.updatedAt) byId.set(attempt.id, attempt);
   }
-  return [...byId.values()].sort((a,b) => b.updatedAt-a.updatedAt);
+
+  // Sort explicitly by latest activity, never by the original creation date.
+  // The ID tie-breaker makes equal timestamps deterministic across browsers/runtimes.
+  return [...byId.values()].sort((left, right) => {
+    const difference = Number(right.updatedAt) - Number(left.updatedAt);
+    if (Number.isFinite(difference) && difference !== 0) return difference;
+    return left.id.localeCompare(right.id);
+  });
 }
 
 export async function loadAttemptHistory(userId: string): Promise<AttemptHistoryResult> {
