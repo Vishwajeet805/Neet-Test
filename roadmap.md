@@ -28,7 +28,7 @@ Students already have a physical NEET question paper. They solve it on paper, re
 - [x] Initial versioned IndexedDB local attempt persistence and latest-attempt recovery implemented (failure/interruption testing pending).
 - [ ] Supabase attempt schema, RLS, and cloud sync implemented.
 - [x] Initial PDF.js extraction, manual key review, scoring, and result analysis ported (legacy fixture verification pending).
-- [ ] Automated tests and production build verified (CI workflow added; run result pending).
+- [ ] Automated tests and production build verified (CI workflow added; first run found a JSX StrictMode import issue; fix pushed and rerun pending).
 
 ## Phases
 

@@ -94,7 +94,7 @@ Before marking work complete:
 - For persistence, test reload/restart and storage failure paths.
 - For database changes, apply migrations to a clean test project and verify RLS.
 - For auth changes, test signup, verification, login, logout, and expired-session behaviour.
-- Report exactly which commands passed or failed. Never claim tests passed unless they were actually run.
+- Report exactly which commands passed or failed, including CI failures and their actual root cause. Never claim tests passed unless they were actually run.
 - If credentials/environment are unavailable, state which verification is blocked.
 
 ## 9. Database and migration rules
