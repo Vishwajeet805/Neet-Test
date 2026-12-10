@@ -80,6 +80,36 @@ export function syncAttemptToCloud(attempt: LocalAttempt): Promise<CloudSyncResu
   return next;
 }
 
+/** Restore one selected attempt under the authenticated owner's RLS context. */
+export async function restoreCloudAttempt(userId: string, attemptId: string): Promise<LocalAttempt | null> {
+  const supabase = getClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError) throw authError;
+  if (!user || user.id !== userId) throw new Error("Cannot restore another student's attempts.");
+
+  const { data, error } = await supabase.from("omr_attempts")
+    .select("payload")
+    .eq("user_id", user.id)
+    .eq("id", attemptId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data?.payload) return null;
+
+  const restored = data.payload as LocalAttempt;
+  if (restored.id !== attemptId || restored.userId !== user.id) {
+    throw new Error("Selected cloud attempt does not belong to the signed-in student.");
+  }
+  const storagePath = restored.answerKeyFile?.storagePath;
+  if (storagePath && restored.answerKeyFile) {
+    const { data: file, error: downloadError } = await supabase.storage.from("omr-answer-keys").download(storagePath);
+    if (downloadError) throw downloadError;
+    restored.answerKeyFile = { ...restored.answerKeyFile, blob: file };
+  } else if (restored.answerKeyFile) {
+    restored.answerKeyFile = { ...restored.answerKeyFile, blob: new Blob([], { type: "application/pdf" }) };
+  }
+  return restored;
+}
+
 /** Restore the most recently updated cloud attempt for the authenticated owner. */
 export async function restoreLatestCloudAttempt(userId: string): Promise<LocalAttempt | null> {
   const supabase = getClient();

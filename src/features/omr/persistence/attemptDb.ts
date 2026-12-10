@@ -64,6 +64,18 @@ export function saveAttempt(attempt: LocalAttempt): Promise<void> {
   return writeQueue;
 }
 
+export async function getAttemptById(userId: string, attemptId: string): Promise<LocalAttempt | null> {
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const request = db.transaction(STORE_NAME, "readonly").objectStore(STORE_NAME).get(attemptId);
+    request.onsuccess = () => {
+      const attempt = request.result as LocalAttempt | undefined;
+      resolve(attempt?.userId === userId ? attempt : null);
+    };
+    request.onerror = () => reject(request.error ?? new Error("Could not restore the selected local attempt."));
+  });
+}
+
 export async function getLatestAttempt(userId: string): Promise<LocalAttempt | null> {
   const db = await openDatabase();
   return new Promise((resolve, reject) => {

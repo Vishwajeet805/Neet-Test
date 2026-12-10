@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { OPTIONS, SUBJECTS, TEST_DURATION_SECONDS, TOTAL_QUESTIONS, type ExamStage, type OptionValue, type ResultFilter } from "./constants";
 import { parseAnswerKeyText } from "./answerKeyParser";
 import { extractTextFromPdf } from "./pdf";
 import { calculateResult } from "./scoring";
-import { getLatestAttempt, requestPersistentStorage, saveAttempt } from "./persistence/attemptDb";
+import { getAttemptById, getLatestAttempt, requestPersistentStorage, saveAttempt } from "./persistence/attemptDb";
 import { flushPendingSyncQueue } from "./persistence/syncQueue";
 import { acquireAttemptTabLock } from "./persistence/attemptLock";
-import { isCloudSyncConfigured, restoreLatestCloudAttempt } from "./persistence/cloudSync";
+import { isCloudSyncConfigured, restoreCloudAttempt, restoreLatestCloudAttempt } from "./persistence/cloudSync";
 import type { LocalAttempt } from "./types";
 import "./omr.css";
 
@@ -24,6 +25,8 @@ function createAttempt(userId: string): LocalAttempt {
   };
 }
 export function OMRExam({ userId }: { userId: string }) {
+  const [searchParams] = useSearchParams();
+  const requestedAttemptId = searchParams.get("attemptId");
   const [attempt, setAttempt] = useState<LocalAttempt | null>(null);
   const [loading, setLoading] = useState(true);
   const [saveStatus, setSaveStatus] = useState<"saving" | "saved" | "error">("saved");
@@ -60,11 +63,11 @@ export function OMRExam({ userId }: { userId: string }) {
       releaseLock = result.release;
       setTabLock("held");
       Promise.allSettled([
-        getLatestAttempt(userId),
+        requestedAttemptId ? getAttemptById(userId, requestedAttemptId) : getLatestAttempt(userId),
         isCloudSyncConfigured() && navigator.onLine
-          ? restoreLatestCloudAttempt(userId)
+          ? (requestedAttemptId ? restoreCloudAttempt(userId, requestedAttemptId) : restoreLatestCloudAttempt(userId))
           : Promise.resolve(null),
-      ]).then(([localResult, cloudResult]) => {
+      ]).then(async ([localResult, cloudResult]) => {
         if (!active) return;
         const local = localResult.status === "fulfilled" ? localResult.value : null;
         const cloud = cloudResult.status === "fulfilled" ? cloudResult.value : null;
@@ -76,6 +79,16 @@ export function OMRExam({ userId }: { userId: string }) {
         }
         const newest = [local, cloud].filter((value): value is LocalAttempt => value !== null)
           .sort((left, right) => right.updatedAt - left.updatedAt)[0] ?? null;
+        if (requestedAttemptId && !newest) {
+          setError("This selected attempt is not available in local storage or your cloud account. Check your connection and try again.");
+        }
+        if (newest && requestedAttemptId) {
+          try { await saveAttempt(newest); }
+          catch (reason) {
+            setError(reason instanceof Error ? `Selected attempt could not be saved locally: ${reason.message}` : "Selected attempt could not be saved locally.");
+            return;
+          }
+        }
         setAttempt(newest);
       }).finally(() => { if (active) setLoading(false); });
     }).catch(reason => {
@@ -86,7 +99,7 @@ export function OMRExam({ userId }: { userId: string }) {
     });
     requestPersistentStorage().catch(() => false);
     return () => { active = false; releaseLock?.(); };
-  }, [userId]);
+  }, [userId, requestedAttemptId]);
 
   const updateAttempt = useCallback((change: (current: LocalAttempt) => LocalAttempt) => {
     setAttempt(current => current ? { ...change(current), updatedAt: Date.now() } : current);

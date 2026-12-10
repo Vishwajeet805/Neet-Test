@@ -1,6 +1,6 @@
 # Product Specification — NEET OMR Practice
 
-> Last updated: 2026-12-10.
+> Last updated: 2026-12-10 (Attempt Detail & Recovery milestone).
 
 ## 1. Product scope
 
@@ -24,6 +24,12 @@ IndexedDB schema version 2 is the immediate recovery source. Upgrading from vers
 Supabase PostgreSQL table public.omr_attempts stores one JSON snapshot per attempt, keyed by stable UUID, with authenticated user_id, stage, timestamps, schema version, and private answer-key object path. Upsert on attempt ID makes retries idempotent. The browser verifies that the active Supabase user matches the attempt owner before upload/write.
 
 Answer-key PDFs are stored in the private omr-answer-keys bucket under a per-user/per-attempt path. PDFs are never public. The JSON snapshot excludes the binary Blob; it retains filename, size, and private storage path. The storage path is deterministic per attempt and filename, allowing safe retry after an interrupted upload.
+
+### History, attempt detail, restore and comparison
+
+History provides a detail route for each attempt. Evaluated attempts expose the saved result, subject-wise metrics and all 180 question-level response/key/status/flag records. In-progress attempts show response progress and their stage. A student can explicitly restore a selected attempt from history rather than being limited to the most recently updated attempt. The selected attempt is resolved from the signed-in owner's local IndexedDB record and cloud history; cloud lookup filters by both authenticated user ID and attempt ID. If the cloud snapshot is newer or is the only copy, any associated answer-key PDF is downloaded from the private bucket under the same authenticated session, then the complete selected snapshot is persisted to IndexedDB before it is loaded into the editable workspace.
+
+Students can select two history records for side-by-side comparison of score, accuracy, correct/wrong/blank counts and subject accuracy. Comparison is read-only and does not mutate either attempt.
 
 ### History and dashboard
 

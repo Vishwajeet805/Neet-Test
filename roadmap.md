@@ -1,6 +1,6 @@
 # NEET Practice Platform — Roadmap
 
-> Living delivery plan. Last updated: 2026-12-10.
+> Living delivery plan. Last updated: 2026-12-10 (Attempt Detail & Recovery milestone).
 
 ## Product goal
 
@@ -47,7 +47,9 @@ Students solve their own physical NEET paper, record options in the 180-question
 - [x] Show attempt date, status, score, accuracy and answer counts.
 - [x] Build dashboard totals, best score and average accuracy.
 - [x] Add subject-level accuracy summary.
-- [ ] Add attempt detail and explicit restore/compare flows.
+- [x] Add attempt detail view with subject-wise and question-wise result review.
+- [x] Add explicit restore/continue for a selected attempt from history; selected cloud snapshots are owner-checked, private answer-key files are downloaded through authenticated Storage access, and the selected snapshot is saved locally before editing.
+- [x] Add side-by-side comparison for two selected attempts (score, accuracy, response counts and subject accuracy).
 
 ## Phase 5 — Quality and release readiness
 
