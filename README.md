@@ -1,226 +1,47 @@
+# NEET Practice Platform — React Migration
 
-# 📝 CBT Answer Checker
+This branch introduces a React + Vite + TypeScript foundation while keeping the stable Vanilla JS files on the branch for regression reference.
 
-A lightweight, offline **NEET Answer Checker & Result Analysis Tool** built using **HTML, CSS, and Vanilla JavaScript**. It allows you to mark your answers exactly as you solve a paper, upload the official answer key PDF, and instantly receive a detailed performance analysis.
+## Important scope clarification
 
-> **Designed for personal practice. No installation. No backend. Works completely offline.**
+The current application is an **OMR response-sheet answer checker**. It has 180 answer bubbles, a timer, markers, PDF.js answer-key extraction and browser-side result analysis. It does not currently contain the actual 180 question statements/options. The new exam flow must continue to describe itself as an OMR sheet until a digitized paper is supplied.
 
----
+## Current migration deliverable
 
-## ✨ Features
+- React 19 + Vite + TypeScript foundation
+- Supabase JS client configuration
+- Supabase email/password registration and login
+- Session restoration and protected student routes
+- Student dashboard shell
+- Exam information screen with start disabled until attempt persistence/scoring is implemented
+- Existing style.css and script.js retained for the legacy implementation
 
-### 📋 Test Interface
-- 180 NEET questions
-- 4 OMR-style options (1, 2, 3, 4)
-- Responsive OMR bubble layout
-- One-click answer selection
-- Clear all responses
-- Progress tracker
+## Run locally
 
-### ⏱ CBT Mode
-- Start Test screen
-- 180-minute countdown timer
-- Auto-submit when timer expires
-- Manual submit option
-- Confirmation before manual submission
+Requires Node.js 20.19+ or 22.12+.
 
-### 📚 Subject-wise Sections
-Questions are grouped exactly like NEET:
-
-- Physics (Q1–45)
-- Chemistry (Q46–90)
-- Botany (Q91–135)
-- Zoology (Q136–180)
-
----
-
-## 📄 Answer Key Processing
-
-Simply upload the official answer key PDF.
-
-The application automatically extracts answers from the PDF using PDF.js.
-
-Supports multiple common answer key formats such as:
-
-```
-1. (4)
-
-1 - 4
-
-1) 4
-
-Q1 = 4
-
-1 4
+```bash
+npm install
+cp .env.example .env.local
+# Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY
+npm run dev
 ```
 
-No manual copy-paste required.
+PowerShell: `Copy-Item .env.example .env.local`
 
----
+Build: `npm run build`
 
-## 📊 Result Analysis
+## Supabase configuration
 
-After checking answers, the application displays:
+Create a Supabase project, copy its Project URL and publishable/anon key into `.env.local`, enable email/password auth and configure local/production redirect URLs. Do not place a service-role key in browser code.
 
-- ✅ Correct Answers
-- ❌ Wrong Answers
-- ⚪ Skipped Questions
-- 📈 Accuracy Percentage
-- 🎯 Total Score
-- 🏆 Obtained Marks / 720
+## Migration phases
 
-Example:
+1. Port OMR interactions and preserve current scoring/PDF behaviour; add regression tests.
+2. Implement IndexedDB save-on-change and deadline-based timer recovery.
+3. Add PostgreSQL schema, RLS, attempt lifecycle and secure server-side scoring.
+4. Add central answer-key administration/import.
+5. Add attempt history, subject analytics and PDF reports.
+6. Run multi-account, offline, recovery and deployment tests.
 
-```
-Correct        : 152
-Wrong          : 22
-Skipped        : 6
-
-Score          : 586 / 720
-
-Accuracy       : 84.44%
-```
-
----
-
-## 📖 Subject-wise Analysis
-
-Each subject includes:
-
-- Correct
-- Wrong
-- Skipped
-- Marks
-- Accuracy
-
-Example:
-
-```
-Physics
-
-Correct : 39
-Wrong   : 4
-Skipped : 2
-
-Marks   : 152 / 180
-
-Accuracy: 86.67%
-```
-
----
-
-## 📑 Question-wise Report
-
-Every question is analyzed individually.
-
-| Question | Your Answer | Correct Answer | Status |
-|-----------|-------------|----------------|--------|
-| 1 | 4 | 4 | ✅ Correct |
-| 2 | 2 | 3 | ❌ Wrong |
-| 3 | - | 1 | ⚪ Skipped |
-
-Filter by:
-
-- All
-- Correct
-- Wrong
-- Skipped
-
----
-
-## ⚙️ Custom Marking Scheme
-
-Supports editable marking scheme.
-
-Default:
-
-```
-Correct       +4
-
-Wrong         -1
-
-Skipped        0
-```
-
-Can easily be changed for other examinations.
-
----
-
-## 🎨 UI
-
-- Dark Theme
-- Responsive Design
-- Sticky Navigation
-- Modern OMR Bubble Interface
-- Clean Dashboard
-- Fast Performance
-
----
-
-## 🛠 Technologies Used
-
-- HTML5
-- CSS3
-- Vanilla JavaScript
-- Mozilla PDF.js
-
----
-
-## 📂 Project Structure
-
-```
-NEET-Answer-Checker/
-
-│── index.html
-│── style.css
-│── script.js
-│── README.md
-```
-
----
-
-## 🚀 Getting Started
-
-1. Download the project.
-2. Extract the folder.
-3. Open **index.html** in any modern browser.
-4. Click **Start Test**.
-5. Mark your responses.
-6. Submit your answers.
-7. Upload the official answer key PDF.
-8. View your detailed analysis instantly.
-
-No installation required.
-
-No npm.
-
-No backend.
-
-Runs entirely in your browser.
-
----
-
-## 🎯 Purpose
-
-This project was built for **personal NEET CBT practice** to quickly evaluate mock tests without manually checking every answer.
-
-It focuses on speed, simplicity, and detailed performance analysis while remaining completely offline.
-
----
-
-## 📌 Future Improvements
-
-- Previous test history
-- Performance trend graphs
-- OCR support for scanned answer keys
-- Answer key image upload
-- Question palette navigation
-- CSV/PDF result export improvements
-- Custom subject configuration
-
----
-
-## 📄 License
-
-This project is developed for **personal educational use** and practice purposes.
-````
+The exam start button intentionally remains disabled until the attempt API and persistence are implemented. This prevents students from mistaking a UI scaffold for a fully recoverable, scored examination.
