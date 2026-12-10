@@ -202,7 +202,7 @@ Update this specification in the same commit/PR whenever behaviour, architecture
 
 ## 11. React OMR migration implementation note
 
-The first React OMR implementation is available on the migration branch. It provides the 180-question subject-grouped response grid, answer toggle/clear, star/review markers, 180-minute deadline timer with pause/resume and automatic transition at expiry, manual response submission confirmation, student-uploaded PDF text extraction using PDF.js, manual answer-key correction, configurable marking, overall/subject/question analysis, and print-to-PDF output.
+The first React OMR implementation is available on the migration branch. PDF.js is lazy-loaded only when a PDF is selected to reduce initial application bundle weight. It provides the 180-question subject-grouped response grid, answer toggle/clear, star/review markers, 180-minute deadline timer with pause/resume and automatic transition at expiry, manual response submission confirmation, student-uploaded PDF text extraction using PDF.js, manual answer-key correction, configurable marking, overall/subject/question analysis, and print-to-PDF output.
 
 Attempts are stored locally in IndexedDB with serialized writes and per-user latest-attempt recovery. The uploaded PDF Blob is retained in the local attempt record. This is not cloud backup: local records are confined to the same browser profile and origin, and may be lost if site data is cleared or the browser profile/storage is lost. The UI explicitly discloses this limitation. Cloud sync, cross-device recovery, student history, and admin reporting are not part of this implementation.
 

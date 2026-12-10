@@ -88,6 +88,7 @@ Before marking work complete:
 - Run npm install when dependencies change and commit/update the lockfile when the project adopts one.
 - Run npm run typecheck, npm test, and npm run build.
 - Review the npm audit summary from CI; do not apply breaking automatic fixes without checking the dependency tree and regression impact.
+- CI enforces `npm audit --audit-level=high`; resolve high/critical advisories before merging.
 - Do not enable setup-node npm caching unless a supported lockfile is committed; the current migration branch uses npm install without a lockfile.
 - Run npm run build.
 - Run relevant unit/integration tests; add tests for new logic and bug fixes.

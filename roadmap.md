@@ -28,7 +28,7 @@ Students already have a physical NEET question paper. They solve it on paper, re
 - [x] Initial versioned IndexedDB local attempt persistence and latest-attempt recovery implemented (failure/interruption testing pending).
 - [ ] Supabase attempt schema, RLS, and cloud sync implemented.
 - [x] Initial PDF.js extraction, manual key review, scoring, and result analysis ported (legacy fixture verification pending).
-- [ ] Automated tests and production build verified (CI workflow added; first run found a JSX StrictMode import issue; fix pushed and rerun pending).
+- [x] TypeScript check, 7 parser/scoring tests, and production build pass in GitHub Actions (2026-12-10).
 
 ## Phases
 
@@ -91,7 +91,7 @@ Students already have a physical NEET question paper. They solve it on paper, re
 - [ ] Integration-test auth, attempt lifecycle, cloud sync, and RLS.
 - [ ] Test offline mode, refresh/restart, duplicate tabs, quota errors, and interrupted uploads.
 - [ ] Verify responsive layout and accessibility.
-- [ ] Run npm run typecheck, npm run build, and the full test suite in CI.
+- [x] Run npm run typecheck, npm run build, and the full test suite in CI.
 - [ ] Document deployment environment and recovery/backup guidance.
 - Exit: CI passes and no known data-loss path remains in the supported workflow.
 
