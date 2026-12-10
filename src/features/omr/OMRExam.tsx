@@ -5,7 +5,7 @@ import { extractTextFromPdf } from "./pdf";
 import { calculateResult } from "./scoring";
 import { getLatestAttempt, requestPersistentStorage, saveAttempt } from "./persistence/attemptDb";
 import { acquireAttemptTabLock } from "./persistence/attemptLock";
-import { isCloudSyncConfigured, syncAttemptToCloud } from "./persistence/cloudSync";
+import { isCloudSyncConfigured, restoreLatestCloudAttempt, syncAttemptToCloud } from "./persistence/cloudSync";
 import type { LocalAttempt } from "./types";
 import "./omr.css";
 
@@ -58,10 +58,25 @@ export function OMRExam({ userId }: { userId: string }) {
       }
       releaseLock = result.release;
       setTabLock("held");
-      getLatestAttempt(userId)
-        .then(saved => { if (active) setAttempt(saved); })
-        .catch(reason => { if (active) setError(reason instanceof Error ? reason.message : "Could not restore local attempt."); })
-        .finally(() => { if (active) setLoading(false); });
+      Promise.allSettled([
+        getLatestAttempt(userId),
+        isCloudSyncConfigured() && navigator.onLine
+          ? restoreLatestCloudAttempt(userId)
+          : Promise.resolve(null),
+      ]).then(([localResult, cloudResult]) => {
+        if (!active) return;
+        const local = localResult.status === "fulfilled" ? localResult.value : null;
+        const cloud = cloudResult.status === "fulfilled" ? cloudResult.value : null;
+        if (localResult.status === "rejected") {
+          setError(localResult.reason instanceof Error ? localResult.reason.message : "Could not restore local attempt.");
+        }
+        if (cloudResult.status === "rejected") {
+          setError(cloudResult.reason instanceof Error ? `Cloud restore unavailable: ${cloudResult.reason.message}` : "Cloud restore unavailable; local recovery will continue.");
+        }
+        const newest = [local, cloud].filter((value): value is LocalAttempt => value !== null)
+          .sort((left, right) => right.updatedAt - left.updatedAt)[0] ?? null;
+        setAttempt(newest);
+      }).finally(() => { if (active) setLoading(false); });
     }).catch(reason => {
       if (active) {
         setError(reason instanceof Error ? reason.message : "Could not acquire the OMR workspace lock.");

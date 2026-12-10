@@ -38,7 +38,8 @@ async function writeAttemptToCloud(attempt: LocalAttempt): Promise<CloudSyncResu
     if (error) throw error;
   }
 
-  const { blob: _localOnlyBlob, ...answerKeyMetadata } = file ?? { name: "", size: 0 };
+  const { blob: localOnlyBlob, ...answerKeyMetadata } = file ?? { name: "", size: 0 };
+  void localOnlyBlob;
   const payload = {
     ...attempt,
     answerKeyFile: file ? { ...answerKeyMetadata, storagePath: answerKeyStoragePath } : null,
@@ -77,4 +78,35 @@ export function syncAttemptToCloud(attempt: LocalAttempt): Promise<CloudSyncResu
   const next = syncQueue.catch(() => undefined).then(() => writeAttemptToCloud(attempt));
   syncQueue = next;
   return next;
+}
+
+/** Restore the most recently updated cloud attempt for the authenticated owner. */
+export async function restoreLatestCloudAttempt(userId: string): Promise<LocalAttempt | null> {
+  const supabase = getClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError) throw authError;
+  if (!user || user.id !== userId) throw new Error("Cannot restore another student's attempts.");
+
+  const { data, error } = await supabase.from("omr_attempts")
+    .select("payload")
+    .eq("user_id", user.id)
+    .order("updated_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data?.payload) return null;
+
+  const restored = data.payload as LocalAttempt;
+  if (restored.userId !== user.id) throw new Error("Cloud attempt owner does not match the signed-in student.");
+
+  const storagePath = restored.answerKeyFile?.storagePath;
+  if (storagePath && restored.answerKeyFile) {
+    const { data: file, error: downloadError } = await supabase.storage
+      .from("omr-answer-keys").download(storagePath);
+    if (downloadError) throw downloadError;
+    restored.answerKeyFile = { ...restored.answerKeyFile, blob: file };
+  } else if (restored.answerKeyFile) {
+    restored.answerKeyFile = { ...restored.answerKeyFile, blob: new Blob([], { type: "application/pdf" }) };
+  }
+  return restored;
 }
