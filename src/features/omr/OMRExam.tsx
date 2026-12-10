@@ -10,14 +10,15 @@ import { acquireAttemptTabLock } from "./persistence/attemptLock";
 import { isCloudSyncConfigured, restoreCloudAttempt, restoreLatestCloudAttempt } from "./persistence/cloudSync";
 import type { LocalAttempt } from "./types";
 import "./omr.css";
+import "./test-name.css";
 
 const emptyAnswers = (): Array<OptionValue | null> => Array(TOTAL_QUESTIONS).fill(null);
 const answeredCount = (answers: Array<OptionValue | null>) => answers.filter(answer => answer !== null).length;
 const formatDuration = (seconds: number) => [Math.floor(seconds / 3600), Math.floor(seconds % 3600 / 60), seconds % 60].map(value => String(value).padStart(2, "0")).join(":");
-function createAttempt(userId: string): LocalAttempt {
+function createAttempt(userId: string, testName: string): LocalAttempt {
   const now = Date.now();
   return {
-    id: crypto.randomUUID(), userId, stage: "home", createdAt: now, updatedAt: now,
+    id: crypto.randomUUID(), userId, testName, stage: "home", createdAt: now, updatedAt: now,
     answers: emptyAnswers(), keyAnswers: emptyAnswers(), starred: [], review: [],
     marking: { correct: 4, wrong: -1, unattempted: 0 }, timerPaused: true,
     remainingSeconds: TEST_DURATION_SECONDS, deadlineAt: null, answerKeyFile: null,
@@ -28,6 +29,7 @@ export function OMRExam({ userId }: { userId: string }) {
   const [searchParams] = useSearchParams();
   const requestedAttemptId = searchParams.get("attemptId");
   const [attempt, setAttempt] = useState<LocalAttempt | null>(null);
+  const [newTestName, setNewTestName] = useState("");
   const [loading, setLoading] = useState(true);
   const [saveStatus, setSaveStatus] = useState<"saving" | "saved" | "error">("saved");
   const [cloudStatus, setCloudStatus] = useState<"disabled" | "waiting" | "syncing" | "synced" | "offline" | "error">("disabled");
@@ -188,8 +190,11 @@ export function OMRExam({ userId }: { userId: string }) {
   const attempted = attempt ? answeredCount(attempt.answers) : 0;
   const missingKeyCount = attempt ? attempt.keyAnswers.filter(answer => answer === null).length : TOTAL_QUESTIONS;
 
-  const startNewAttempt = () => {
-    const next = createAttempt(userId);
+  const startNewAttempt = (requestedName: string) => {
+    const testName = requestedName.trim();
+    if (!testName) { setError("Enter a test name before starting."); return; }
+    if (testName.length > 100) { setError("Test name must be 100 characters or fewer."); return; }
+    const next = createAttempt(userId, testName);
     next.stage = "answering";
     next.timerPaused = false;
     next.deadlineAt = Date.now() + TEST_DURATION_SECONDS * 1000;
@@ -261,7 +266,18 @@ export function OMRExam({ userId }: { userId: string }) {
     }));
   };
   const startAnother = () => {
-    if (window.confirm("Start a new attempt? Your previous attempt will remain stored in this browser.")) startNewAttempt();
+    if (window.confirm("Start a new attempt? Your previous attempt will remain stored in this browser.")) {
+      setNewTestName(""); setAttempt(null); setError("");
+    }
+  };
+  const printResult = () => {
+    const previousTitle = document.title;
+    const safeName = (attempt?.testName || "NEET OMR Practice").normalize("NFKC")
+      .replace(/[\\/:*?\"<>|]+/g, "-").replace(/[. ]+$/g, "").trim().slice(0, 100);
+    const restoreTitle = () => { document.title = previousTitle; };
+    document.title = safeName || "NEET OMR Practice";
+    window.addEventListener("afterprint", restoreTitle, { once: true });
+    window.print();
   };
 
   if (loading || tabLock === "checking") return <div className="omr-loading">Securing this OMR workspace and restoring your saved attempt…</div>;
@@ -275,7 +291,8 @@ export function OMRExam({ userId }: { userId: string }) {
         <p>Use your own physical question paper. Mark your responses here, then upload the answer-key PDF for this attempt.</p>
         {error && <div className="omr-alert error">{error}</div>}
         <div className="omr-alert">Your attempt is saved on this device first, then backed up to your account when Supabase is configured and online. Local browser data can still be lost if site data is cleared before cloud sync completes.</div>
-        <button className="omr-btn primary full" onClick={startNewAttempt}>Start test</button>
+        <label className="omr-test-name-field">Test name<input type="text" value={newTestName} maxLength={100} placeholder="e.g. NEET Mock Test 01" onChange={event => setNewTestName(event.target.value)} onKeyDown={event => { if (event.key === "Enter") startNewAttempt(newTestName); }} /></label>
+        <button className="omr-btn primary full" onClick={() => startNewAttempt(newTestName)} disabled={!newTestName.trim()}>Start test</button>
       </section></main>
     </section>;
   }
@@ -323,10 +340,10 @@ export function OMRExam({ userId }: { userId: string }) {
         </section>
       </>}
       {attempt.stage === "result" && result && <>
-        <section className="omr-panel"><span className="omr-eyebrow">ATTEMPT EVALUATED</span><h1>Your result</h1>
+        <section className="omr-panel"><span className="omr-eyebrow">ATTEMPT EVALUATED</span><h1>{attempt.testName || "NEET OMR Practice"}</h1><p className="omr-result-subtitle">Your result · {new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(attempt.createdAt))}</p>
           <div className="omr-result-grid"><article className="score"><small>Score</small><b>{result.marks} / {result.maxMarks}</b></article>
             {[["Correct", result.correct], ["Wrong", result.wrong], ["Unattempted", result.skipped], ["Accuracy", `${result.accuracy.toFixed(2)}%`], ["Attempted", result.attempted], ["Starred", result.starredCount], ["Review", result.reviewCount]].map(([label, value]) => <article key={label}><small>{label}</small><b>{value}</b></article>)}
-          </div><div className="omr-bottom"><span>Saved on this device · cloud backup status shown above</span><button className="omr-btn primary" onClick={() => window.print()}>Print / Save result PDF</button></div>
+          </div><div className="omr-bottom"><span>Saved on this device · cloud backup status shown above</span><button className="omr-btn primary" onClick={printResult}>Print / Save result PDF</button></div>
         </section>
         <section className="omr-panel"><h2>Subject-wise analysis</h2><div className="omr-subject-results">{result.subjectStats.map(subject => <article key={subject.name}><h3>{subject.name} <small>Q{subject.from}–{subject.to}</small></h3><p>Correct {subject.correct} · Wrong {subject.wrong} · Blank {subject.skipped}</p><p>Marks {subject.marks} / {subject.maxMarks}</p><p>Accuracy {subject.accuracy.toFixed(2)}%</p><p>Star {subject.starred} · Review {subject.review}</p></article>)}</div></section>
         <section className="omr-panel"><div className="omr-panel-heading"><h2>Question-wise analysis</h2><select value={filter} onChange={event => setFilter(event.target.value as ResultFilter)}><option value="all">All questions</option><option value="correct">Correct</option><option value="wrong">Wrong</option><option value="skipped">Unattempted</option><option value="starred">Starred</option><option value="review">Review</option></select></div>
