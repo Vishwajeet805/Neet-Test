@@ -27,6 +27,9 @@ export function OMRExam({ userId }: { userId: string }) {
   const [loading, setLoading] = useState(true);
   const [saveStatus, setSaveStatus] = useState<"saving" | "saved" | "error">("saved");
   const [cloudStatus, setCloudStatus] = useState<"disabled" | "waiting" | "syncing" | "synced" | "offline" | "error">("disabled");
+  const [locallySavedAttempt, setLocallySavedAttempt] = useState<LocalAttempt | null>(null);
+  const [networkOnline, setNetworkOnline] = useState(() => typeof navigator === "undefined" || navigator.onLine);
+  const [cloudRetry, setCloudRetry] = useState(0);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [theme, setTheme] = useState(() => localStorage.getItem("neet-theme") === "light" ? "light" : "dark");
@@ -78,7 +81,7 @@ export function OMRExam({ userId }: { userId: string }) {
     let active = true;
     setSaveStatus("saving");
     saveAttempt(attempt)
-      .then(() => { if (active) setSaveStatus("saved"); })
+      .then(() => { if (active) { setSaveStatus("saved"); setLocallySavedAttempt(attempt); } })
       .catch(reason => {
         if (active) {
           setSaveStatus("error");
@@ -89,23 +92,23 @@ export function OMRExam({ userId }: { userId: string }) {
   }, [attempt, loading, tabLock]);
 
   useEffect(() => {
-    if (loading || tabLock !== "held" || !attempt || saveStatus !== "saved") return;
+    if (loading || tabLock !== "held" || !locallySavedAttempt) return;
     if (!isCloudSyncConfigured()) {
       setCloudStatus("disabled");
       return;
     }
-    if (!navigator.onLine) {
+    if (!networkOnline) {
       setCloudStatus("offline");
       return;
     }
     let active = true;
     setCloudStatus("syncing");
-    syncAttemptToCloud(attempt)
+    syncAttemptToCloud(locallySavedAttempt)
       .then(result => {
         if (!active) return;
         setCloudStatus("synced");
-        if (result.answerKeyStoragePath && attempt.answerKeyFile && !attempt.answerKeyFile.storagePath) {
-          setAttempt(current => current?.id === attempt.id && current.answerKeyFile
+        if (result.answerKeyStoragePath && locallySavedAttempt.answerKeyFile && !locallySavedAttempt.answerKeyFile.storagePath) {
+          setAttempt(current => current?.id === locallySavedAttempt.id && current.answerKeyFile
             ? { ...current, answerKeyFile: { ...current.answerKeyFile, storagePath: result.answerKeyStoragePath! } }
             : current);
         }
@@ -117,11 +120,11 @@ export function OMRExam({ userId }: { userId: string }) {
         }
       });
     return () => { active = false; };
-  }, [attempt, loading, tabLock, saveStatus]);
+  }, [locallySavedAttempt, loading, tabLock, networkOnline, cloudRetry]);
 
   useEffect(() => {
-    const handleOnline = () => setCloudStatus("waiting");
-    const handleOffline = () => setCloudStatus("offline");
+    const handleOnline = () => { setNetworkOnline(true); setCloudRetry(value => value + 1); };
+    const handleOffline = () => { setNetworkOnline(false); setCloudStatus("offline"); };
     window.addEventListener("online", handleOnline);
     window.addEventListener("offline", handleOffline);
     return () => {
