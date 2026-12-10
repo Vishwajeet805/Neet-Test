@@ -52,6 +52,7 @@ Students solve their own physical NEET paper, record options in the 180-question
 ## Phase 5 — Quality and release readiness
 
 - [x] Resolve Vercel TypeScript build errors by implementing the missing IndexedDB persistence APIs and removing an unused import.
+- [x] Fix CI history ordering regression: merged attempts are ordered by most recent update timestamp, matching the history test and latest-activity semantics.
 
 - [ ] Test offline, reconnect, interrupted upload, storage quota and browser restart in real browsers.
 - [ ] Test RLS with two independent student identities.
