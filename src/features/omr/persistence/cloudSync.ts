@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { LocalAttempt } from "../types";
+import type { ImportedResult } from "../legacyResultParser";
 
 const projectUrl = import.meta.env.VITE_SUPABASE_URL;
 const publishableKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -139,4 +140,55 @@ export async function restoreLatestCloudAttempt(userId: string): Promise<LocalAt
     restored.answerKeyFile = { ...restored.answerKeyFile, blob: new Blob([], { type: "application/pdf" }) };
   }
   return restored;
+}
+
+/** Save a reviewed historical summary under the signed-in student's own account. */
+export async function saveImportedResultToCloud(result: ImportedResult): Promise<void> {
+  const supabase = getClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError) throw authError;
+  if (!user || user.id !== result.userId) throw new Error("Signed-in account does not own this imported result.");
+  const { error } = await supabase.from("omr_imported_results").insert({
+    id: result.id,
+    user_id: user.id,
+    test_name: result.testName,
+    exam_date: result.examDate,
+    imported_at: new Date(result.importedAt).toISOString(),
+    source_file_name: result.sourceFileName,
+    score: result.score,
+    max_marks: result.maxMarks,
+    correct: result.correct,
+    wrong: result.wrong,
+    skipped: result.skipped,
+    accuracy: result.accuracy,
+    subject_stats: result.subjectStats,
+  });
+  if (error) throw error;
+}
+
+export async function listCloudImportedResults(userId: string): Promise<ImportedResult[]> {
+  const supabase = getClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError) throw authError;
+  if (!user || user.id !== userId) throw new Error("Cannot read another student's imported results.");
+  const { data, error } = await supabase.from("omr_imported_results")
+    .select("id, user_id, test_name, exam_date, imported_at, source_file_name, score, max_marks, correct, wrong, skipped, accuracy, subject_stats")
+    .eq("user_id", user.id)
+    .order("imported_at", { ascending: false });
+  if (error) throw error;
+  return (data ?? []).map(row => ({
+    id: row.id,
+    userId: row.user_id,
+    testName: row.test_name,
+    examDate: row.exam_date,
+    importedAt: new Date(row.imported_at).getTime(),
+    sourceFileName: row.source_file_name,
+    score: Number(row.score),
+    maxMarks: Number(row.max_marks),
+    correct: row.correct === null ? null : Number(row.correct),
+    wrong: row.wrong === null ? null : Number(row.wrong),
+    skipped: row.skipped === null ? null : Number(row.skipped),
+    accuracy: row.accuracy === null ? null : Number(row.accuracy),
+    subjectStats: row.subject_stats ?? [],
+  }));
 }
