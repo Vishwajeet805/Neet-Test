@@ -1,6 +1,6 @@
 # NEET Practice Platform — Roadmap
 
-> Living delivery plan. Last updated: 2026-12-11 (Cloud Backup Recovery controls).
+> Living delivery plan. Last updated: 2026-12-11 (Phase 6 secure admin foundation).
 
 ## Product goal
 

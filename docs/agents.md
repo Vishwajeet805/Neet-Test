@@ -21,7 +21,7 @@
 17. Do not start admin work until student attempt persistence, history and privacy are stable.
 18. Keep attempt detail, restore and comparison views owner-scoped; never trust a URL attempt ID without verifying both the authenticated user and the stored attempt owner. Restore a selected cloud snapshot into IndexedDB before opening it for editing. Keep comparisons read-only.
 19. For every exposed Supabase table, grant only the minimum PostgreSQL privileges required by the intended client role, then enforce row ownership with RLS. RLS policies do not replace table grants. Keep anon access revoked for private student data.
-20. A failed pending snapshot must remain in the outbox, but must not block attempts later in the queue from syncing. Add tests for successful acknowledgement, failure retention, and continued processing.
+20. A failed pending snapshot must remain in the outbox, but must not block attempts later in the queue from syncing. Add tests for successful acknowledgement, failure retention, and continued processing.\n21. Admin roles must be stored in a non-exposed schema; never authorize from user-editable user_metadata or a frontend email check.\n22. Any admin RPC must verify auth.uid() against the private role table, use a fixed search_path when SECURITY DEFINER is required, revoke PUBLIC/anon execution, and return only the minimum required data.\n23. Never expose service-role credentials in browser code or return raw attempt payloads / private Storage paths from admin summary endpoints.
 
 ## Supabase cloud sync
 
