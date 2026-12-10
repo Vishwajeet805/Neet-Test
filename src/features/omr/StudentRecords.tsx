@@ -1,26 +1,35 @@
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import type { LocalAttempt } from "./types";
 import { loadAttemptHistory } from "./persistence/history";
+import { getPendingSyncAttempts } from "./persistence/attemptDb";
+import { flushPendingSyncQueue } from "./persistence/syncQueue";
+import { isCloudSyncConfigured } from "./persistence/cloudSync";
 import "./records.css";
 
 function useStudentAttempts(userId: string) {
   const [attempts, setAttempts] = useState<LocalAttempt[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  useEffect(() => {
-    let active = true;
+
+  const refresh = useCallback(async () => {
     setLoading(true);
-    loadAttemptHistory(userId).then(result => {
-      if (!active) return;
+    try {
+      const result = await loadAttemptHistory(userId);
       setAttempts(result.attempts);
       setError(result.cloudError ?? "");
-    }).catch(reason => {
-      if (active) setError(reason instanceof Error ? reason.message : "Could not load attempts.");
-    }).finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
+      return result;
+    } catch (reason) {
+      const message = reason instanceof Error ? reason.message : "Could not load attempts.";
+      setError(message);
+      return { attempts: [], cloudError: message };
+    } finally {
+      setLoading(false);
+    }
   }, [userId]);
-  return { attempts, loading, error };
+
+  useEffect(() => { void refresh(); }, [refresh]);
+  return { attempts, loading, error, refresh };
 }
 
 const formatDate = (value: number) => new Intl.DateTimeFormat(undefined, {
@@ -35,13 +44,75 @@ function statusLabel(attempt: LocalAttempt) {
 }
 
 export function StudentHistory({ userId }: { userId: string }) {
-  const { attempts, loading, error } = useStudentAttempts(userId);
+  const { attempts, loading, error, refresh } = useStudentAttempts(userId);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [pendingCount, setPendingCount] = useState(0);
+  const [syncing, setSyncing] = useState(false);
+  const [syncMessage, setSyncMessage] = useState("");
+  const cloudConfigured = isCloudSyncConfigured();
+  const online = typeof navigator === "undefined" || navigator.onLine;
   const selected = attempts.filter(attempt => selectedIds.includes(attempt.id)).slice(0, 2);
   const toggleCompare = (id: string) => setSelectedIds(current => current.includes(id) ? current.filter(value => value !== id) : current.length < 2 ? [...current, id] : [current[1], id]);
+
+  const refreshPendingCount = useCallback(async () => {
+    try {
+      const pending = await getPendingSyncAttempts(userId);
+      setPendingCount(pending.length);
+    } catch (reason) {
+      setSyncMessage(reason instanceof Error ? reason.message : "Could not inspect pending backups.");
+    }
+  }, [userId]);
+
+  useEffect(() => { void refreshPendingCount(); }, [refreshPendingCount, attempts]);
+
+  const handleRefreshAndSync = async () => {
+    if (syncing) return;
+    if (!online) {
+      setSyncMessage("You are offline. Your attempts remain saved on this device; reconnect to retry cloud backup.");
+      return;
+    }
+    setSyncing(true);
+    setSyncMessage("");
+    try {
+      if (cloudConfigured) {
+        const result = await flushPendingSyncQueue(userId);
+        setPendingCount(result.remaining);
+        if (result.error) {
+          setSyncMessage(`Backed up ${result.synced} attempt(s); ${result.failed} backup(s) still need attention. ${result.error}`);
+        } else {
+          setSyncMessage(result.synced > 0
+            ? `Cloud backup complete. ${result.synced} attempt(s) uploaded.`
+            : "Cloud history refreshed. No pending backups were found.");
+        }
+      }
+      const history = await refresh();
+      await refreshPendingCount();
+      if (history.cloudError) setSyncMessage(`Local history is available, but cloud history could not refresh: ${history.cloudError}`);
+    } catch (reason) {
+      setSyncMessage(reason instanceof Error ? reason.message : "Could not refresh cloud backup.");
+      await refreshPendingCount();
+    } finally {
+      setSyncing(false);
+    }
+  };
+
   return <div className="wrap records-page">
     <p className="eyebrow">YOUR PRACTICE RECORDS</p><h1>Test history</h1>
     <p className="muted">Attempts from this device and your private Supabase account backup.</p>
+    <section className="backup-status" aria-live="polite">
+      <div className="backup-status-copy">
+        <strong>{!cloudConfigured ? "Cloud backup not configured" : pendingCount > 0 ? `${pendingCount} backup(s) waiting to sync` : "Cloud backup up to date"}</strong>
+        <span>{!cloudConfigured
+          ? "Your attempts are saved on this device. Connect Supabase to enable account backup."
+          : pendingCount > 0
+            ? "Pending attempts are safely stored locally and will remain here until cloud backup succeeds."
+            : "No pending local backups. You can refresh your account history at any time."}</span>
+      </div>
+      {cloudConfigured && <button type="button" className="backup-retry" onClick={() => void handleRefreshAndSync()} disabled={syncing || !online}>
+        {syncing ? "Syncing…" : online ? "Refresh & sync" : "Offline"}
+      </button>}
+    </section>
+    {syncMessage && <div className="records-sync-message" role="status">{syncMessage}</div>}
     {error && <div className="records-notice">Cloud history could not refresh: {error}. Showing locally saved attempts.</div>}
     {loading ? <div className="records-empty">Loading attempts…</div> : attempts.length === 0
       ? <div className="records-empty"><h2>No attempts yet</h2><p>Your tests will appear here after you start practising.</p><Link className="cta" to="/exam">Start your first test →</Link></div>
