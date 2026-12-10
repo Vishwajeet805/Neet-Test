@@ -1,6 +1,6 @@
 # Agent & Contributor Rules
 
-> Mandatory for AI agents and contributors. Last updated: 2026-12-10.
+> Mandatory for AI agents and contributors. Last updated: 2026-12-11.
 
 1. Read README.md, roadmap.md, docs/specification.md, this file, and relevant legacy code before changes.
 2. Preserve the physical-paper + digital OMR product model; students upload their own answer-key PDF per attempt.
@@ -21,6 +21,7 @@
 17. Do not start admin work until student attempt persistence, history and privacy are stable.
 18. Keep attempt detail, restore and comparison views owner-scoped; never trust a URL attempt ID without verifying both the authenticated user and the stored attempt owner. Restore a selected cloud snapshot into IndexedDB before opening it for editing. Keep comparisons read-only.
 19. For every exposed Supabase table, grant only the minimum PostgreSQL privileges required by the intended client role, then enforce row ownership with RLS. RLS policies do not replace table grants. Keep anon access revoked for private student data.
+20. A failed pending snapshot must remain in the outbox, but must not block attempts later in the queue from syncing. Add tests for successful acknowledgement, failure retention, and continued processing.
 
 ## Supabase cloud sync
 
@@ -31,3 +32,4 @@
 - Keep answer-key PDFs in a private Storage bucket; never generate public URLs.
 - Restore only records selected under the authenticated user's RLS context.
 - Test RLS isolation and private Storage access with two independent student accounts before calling the feature production-ready.
+- Provide a student-visible manual retry path for pending backups; never imply a local-only attempt is backed up.
