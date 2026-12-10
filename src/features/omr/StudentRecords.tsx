@@ -49,8 +49,8 @@ export function StudentHistory({ userId }: { userId: string }) {
   const [pendingCount, setPendingCount] = useState(0);
   const [syncing, setSyncing] = useState(false);
   const [syncMessage, setSyncMessage] = useState("");
+  const [online, setOnline] = useState(() => typeof navigator === "undefined" || navigator.onLine);
   const cloudConfigured = isCloudSyncConfigured();
-  const online = typeof navigator === "undefined" || navigator.onLine;
   const selected = attempts.filter(attempt => selectedIds.includes(attempt.id)).slice(0, 2);
   const toggleCompare = (id: string) => setSelectedIds(current => current.includes(id) ? current.filter(value => value !== id) : current.length < 2 ? [...current, id] : [current[1], id]);
 
@@ -64,6 +64,17 @@ export function StudentHistory({ userId }: { userId: string }) {
   }, [userId]);
 
   useEffect(() => { void refreshPendingCount(); }, [refreshPendingCount, attempts]);
+
+  useEffect(() => {
+    const handleOnline = () => setOnline(true);
+    const handleOffline = () => setOnline(false);
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+    };
+  }, []);
 
   const handleRefreshAndSync = async () => {
     if (syncing) return;
