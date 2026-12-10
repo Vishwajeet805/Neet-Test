@@ -89,17 +89,6 @@ export function OMRExam({ userId }: { userId: string }) {
             return;
           }
         }
-        if (requestedAttemptId && !newest) {
-          setError("This selected attempt is not available in local storage or your cloud account. Check your connection and try again.");
-        }
-        if (newest && requestedAttemptId) {
-          try {
-            await saveAttempt(newest);
-          } catch (reason) {
-            setError(reason instanceof Error ? `Selected attempt could not be saved locally: ${reason.message}` : "Selected attempt could not be saved locally.");
-            return;
-          }
-        }
         setAttempt(newest);
       }).finally(() => { if (active) setLoading(false); });
     }).catch(reason => {
