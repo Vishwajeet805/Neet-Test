@@ -36,6 +36,9 @@ function statusLabel(attempt: LocalAttempt) {
 
 export function StudentHistory({ userId }: { userId: string }) {
   const { attempts, loading, error } = useStudentAttempts(userId);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const selected = attempts.filter(attempt => selectedIds.includes(attempt.id)).slice(0, 2);
+  const toggleCompare = (id: string) => setSelectedIds(current => current.includes(id) ? current.filter(value => value !== id) : current.length < 2 ? [...current, id] : [current[1], id]);
   return <div className="wrap records-page">
     <p className="eyebrow">YOUR PRACTICE RECORDS</p><h1>Test history</h1>
     <p className="muted">Attempts from this device and your private Supabase account backup.</p>
@@ -43,7 +46,8 @@ export function StudentHistory({ userId }: { userId: string }) {
     {loading ? <div className="records-empty">Loading attempts…</div> : attempts.length === 0
       ? <div className="records-empty"><h2>No attempts yet</h2><p>Your tests will appear here after you start practising.</p><Link className="cta" to="/exam">Start your first test →</Link></div>
       : <div className="attempt-list">{attempts.map(attempt => <article className="attempt-card" key={attempt.id}>
-        <div className="attempt-card-head"><div><span className="attempt-date">{formatDate(attempt.createdAt)}</span><h2>NEET OMR Practice</h2></div><span className={attempt.stage === "result" ? "attempt-pill done" : "attempt-pill"}>{statusLabel(attempt)}</span></div>\n        <div className="attempt-card-actions"><label><input type="checkbox" checked={selectedIds.includes(attempt.id)} onChange={() => toggleCompare(attempt.id)} disabled={!selectedIds.includes(attempt.id) && selectedIds.length >= 2}/> Compare</label><Link to={`/history/${attempt.id}`}>View details →</Link><Link to={`/exam?attemptId=${encodeURIComponent(attempt.id)}`}>Restore / continue →</Link></div>
+        <div className="attempt-card-head"><div><span className="attempt-date">{formatDate(attempt.createdAt)}</span><h2>NEET OMR Practice</h2></div><span className={attempt.stage === "result" ? "attempt-pill done" : "attempt-pill"}>{statusLabel(attempt)}</span></div>
+        <div className="attempt-card-actions"><label><input type="checkbox" checked={selectedIds.includes(attempt.id)} onChange={() => toggleCompare(attempt.id)} disabled={!selectedIds.includes(attempt.id) && selectedIds.length >= 2}/> Compare</label><Link to={`/history/${attempt.id}`}>View details →</Link><Link to={`/exam?attemptId=${encodeURIComponent(attempt.id)}`}>Restore / continue →</Link></div>
         {attempt.result ? <div className="attempt-metrics">
           <div><small>Score</small><strong>{attempt.result.marks} / {attempt.result.maxMarks}</strong></div>
           <div><small>Accuracy</small><strong>{attempt.result.accuracy.toFixed(1)}%</strong></div>
