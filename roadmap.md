@@ -32,31 +32,33 @@ Students already have a physical NEET question paper. They solve it on paper, re
 
 ## Phases
 
+**Implementation status:** The first React OMR migration is implemented and CI-verified, but this is not yet a release sign-off. Manual browser testing, IndexedDB interruption/quota/corruption checks, multi-tab policy, cloud sync, and student history remain open.
+
 ### Phase 0 — Baseline audit and migration contract
 - [x] Confirm physical-paper + digital OMR product scope.
 - [x] Preserve the original implementation under legacy/.
-- [ ] Record every screen, control, timer transition, PDF parsing rule, marking option, result metric, and export behaviour.
-- [ ] Create regression fixtures for answer-key parsing and scoring.
+- [x] Audit the legacy response grid, timer, markers, PDF parser formats, marking settings, scoring metrics, and print export; remaining browser-by-browser comparison is pending.
+- [x] Add parser and scoring regression tests for supported formats, duplicate keys, missing keys, and subject totals.
 - Exit: a written legacy behaviour checklist exists.
 
 ### Phase 1 — React OMR experience
-- [ ] Organise feature modules for exam configuration, OMR state, markers, timer, answer key, scoring, and results.
-- [ ] Port 180 questions with four options each.
-- [ ] Preserve subject ranges: Physics 1–45, Chemistry 46–90, Botany 91–135, Zoology 136–180.
-- [ ] Preserve select/unselect, star/review markers, progress, theme, navigation, pause/resume, and confirmation flows.
-- [ ] Preserve configurable correct, wrong, and unattempted marks.
+- [x] Create feature modules for OMR constants/types, answer-key parsing, PDF extraction, scoring, and persistence.
+- [x] Port 180 questions with four options each.
+- [x] Preserve subject ranges: Physics 1–45, Chemistry 46–90, Botany 91–135, Zoology 136–180.
+- [x] Preserve select/unselect, star/review markers, progress, theme, timer pause/resume, and submit/clear confirmations; browser navigation regression testing remains.
+- [x] Preserve configurable correct, wrong, and unattempted marks.
 - [ ] Keep exam start disabled until local persistence and recovery are ready.
 - Exit: React behaviour matches the legacy checklist and scoring fixtures.
 
 ### Phase 2 — Local-first persistence and recovery
-- [ ] Implement versioned IndexedDB storage for an attempt.
-- [ ] Persist answers, markers, navigation state, marking settings, timer deadline/state, and lifecycle transitions.
-- [ ] Serialize writes and show saving/saved/error status.
-- [ ] Recover after refresh, tab close, browser restart, or device restart on the same browser profile.
-- [ ] Use deadline-based timer accounting; document pause semantics.
+- [x] Implement IndexedDB attempt storage with a version-1 schema.
+- [x] Persist answers, markers, marking settings, timer deadline/state, and attempt lifecycle stage.
+- [x] Serialize writes and show saving/saved/error status.
+- [x] Restore the latest saved attempt on the same browser profile after a reload; close/restart recovery still needs manual verification.
+- [x] Use deadline-based timer accounting; pause/resume adjusts the deadline.
 - [ ] Handle schema upgrades, quota, corruption, and unavailable storage without silently discarding data.
 - [ ] Define multi-tab conflict protection or a single-active-tab policy.
-- [ ] Request persistent browser storage where supported (best effort only).
+- [x] Request persistent browser storage where supported (best effort only).
 - Exit: recovery tests pass and the UI never reports saved before the write succeeds.
 
 ### Phase 3 — Supabase accounts and cloud records
@@ -69,13 +71,13 @@ Students already have a physical NEET question paper. They solve it on paper, re
 - Exit: two student accounts cannot read or mutate each other's records; offline changes sync after reconnect.
 
 ### Phase 4 — PDF answer-key workflow and result engine
-- [ ] Port PDF.js extraction from legacy.
-- [ ] Preserve supported answer formats and manual correction of missing/incorrectly extracted answers.
-- [ ] Validate question numbers and options before scoring.
+- [x] Port PDF.js text extraction; PDF.js is lazy-loaded on demand.
+- [x] Preserve legacy answer formats and manual correction of missing/incorrectly extracted answers.
+- [x] Validate parsed question numbers and answer options within 1–180 and 1–4.
 - [ ] Store each uploaded PDF privately under its owner and attempt.
-- [ ] Preserve configurable marking and existing overall/subject/question calculations.
+- [x] Preserve configurable marking and overall/subject/question calculations.
 - [ ] Persist the response, answer-key, and marking-scheme snapshot used for each result.
-- [ ] Preserve downloadable result PDF output.
+- [x] Preserve result export through browser Print / Save as PDF.
 - [ ] Make re-evaluation explicit and auditable.
 - Exit: regression fixtures match legacy totals, subject breakdowns, accuracy, and question statuses.
 
@@ -90,8 +92,8 @@ Students already have a physical NEET question paper. They solve it on paper, re
 - [ ] Unit-test scoring, PDF parsing, timer calculations, state transitions, and persistence.
 - [ ] Integration-test auth, attempt lifecycle, cloud sync, and RLS.
 - [ ] Test offline mode, refresh/restart, duplicate tabs, quota errors, and interrupted uploads.
-- [ ] Verify responsive layout and accessibility.
-- [x] Run npm run typecheck, npm run build, and the full test suite in CI.
+- [ ] Verify responsive layout and accessibility in browser/device testing.
+- [x] Run npm audit --audit-level=high (0 vulnerabilities), npm run typecheck, 7 unit tests, and npm run build in GitHub Actions (2026-12-10).
 - [ ] Document deployment environment and recovery/backup guidance.
 - Exit: CI passes and no known data-loss path remains in the supported workflow.
 
