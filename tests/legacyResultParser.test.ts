@@ -24,6 +24,17 @@ Accuracy: 81.11%
     expect(parsed.sourceFileName).toBe("mock-01.pdf");
   });
 
+  it("preserves negative scores and month-name dates without UTC day shifts", () => {
+    const parsed = parseHistoricalResultText(`
+Test Name: Negative Score Mock
+Date & Time: 10 December 2026, 09:00
+Marks Obtained: -12 / 720
+`, "negative-score.pdf");
+    expect(parsed.score).toBe(-12);
+    expect(parsed.maxMarks).toBe(720);
+    expect(parsed.examDate).toBe("2026-12-10");
+  });
+
   it("falls back to the filename and leaves unknown values at safe defaults", () => {
     const parsed = parseHistoricalResultText("A result report without summary fields", "chapter-test.pdf");
     expect(parsed.testName).toBe("chapter test");
