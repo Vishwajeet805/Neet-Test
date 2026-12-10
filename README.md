@@ -1,226 +1,65 @@
+# NEET Practice Platform — React Migration
 
-# 📝 CBT Answer Checker
+This branch introduces the React + Vite + TypeScript foundation while preserving the original Vanilla JS application under legacy/ as the migration reference.
 
-A lightweight, offline **NEET Answer Checker & Result Analysis Tool** built using **HTML, CSS, and Vanilla JavaScript**. It allows you to mark your answers exactly as you solve a paper, upload the official answer key PDF, and instantly receive a detailed performance analysis.
+## What this application does
 
-> **Designed for personal practice. No installation. No backend. Works completely offline.**
+Students already have their own physical NEET question paper. They solve it on paper, record selected options in this application's 180-question OMR response sheet, and upload the answer-key PDF for that attempt to calculate and save their result.
 
----
+**This is not a digitized question-paper/question-bank application.** The app records OMR responses; it does not provide question statements or options.
 
-## ✨ Features
+## Documentation
 
-### 📋 Test Interface
-- 180 NEET questions
-- 4 OMR-style options (1, 2, 3, 4)
-- Responsive OMR bubble layout
-- One-click answer selection
-- Clear all responses
-- Progress tracker
+- [Project roadmap](roadmap.md) — phases, status, release gates, and deferred admin scope.
+- [Product & technical specification](docs/specification.md) — user journeys, OMR rules, scoring, persistence, architecture, data model, security, and acceptance criteria.
+- [Agent & contributor rules](docs/agents.md) — mandatory engineering, testing, security, and documentation-update rules.
 
-### ⏱ CBT Mode
-- Start Test screen
-- 180-minute countdown timer
-- Auto-submit when timer expires
-- Manual submit option
-- Confirmation before manual submission
+Documentation is part of implementation: update relevant docs in the same commit/PR as every code, schema, configuration, or workflow change.
 
-### 📚 Subject-wise Sections
-Questions are grouped exactly like NEET:
+## Current migration deliverable
 
-- Physics (Q1–45)
-- Chemistry (Q46–90)
-- Botany (Q91–135)
-- Zoology (Q136–180)
+- React 19 + Vite + TypeScript foundation.
+- Supabase JS client configuration.
+- Email/password signup and login scaffold.
+- Session restoration and protected student routes.
+- Student dashboard shell.
+- Initial React OMR workflow with local IndexedDB attempt persistence, PDF answer-key extraction, manual key correction, scoring, analysis, and print-to-PDF.
+- Original app retained under legacy/.
 
----
+## Run locally
 
-## 📄 Answer Key Processing
+Requires Node.js 20.19+ or 22.12+.
 
-Simply upload the official answer key PDF.
+    npm install
+    cp .env.example .env.local
+    # Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY
+    npm run dev
 
-The application automatically extracts answers from the PDF using PDF.js.
+PowerShell:
 
-Supports multiple common answer key formats such as:
+    Copy-Item .env.example .env.local
 
-```
-1. (4)
+Build and typecheck:
 
-1 - 4
+    npm run typecheck
+    npm run build
 
-1) 4
+## Supabase configuration
 
-Q1 = 4
+Create a Supabase project, copy its Project URL and publishable/anon key into .env.local, enable email/password auth, and configure local/production redirect URLs. Never place a service-role key in browser code.
 
-1 4
-```
+## Current status
 
-No manual copy-paste required.
+The React OMR workflow now has an initial local-first implementation. The OMR workflow now includes authenticated Supabase attempt backup, a restart-safe local sync outbox, private answer-key PDF storage, student test history, dashboard statistics, and subject-level performance summaries. Cross-device simultaneous-edit conflict resolution, real two-user RLS verification, and browser-level recovery tests remain pending. Automated parser/scoring tests and a GitHub Actions CI workflow are included. CI runs dependency audit, typecheck, tests, and production build. The 2026-12-10 run passed with 7 tests and zero high/critical npm audit findings; manual browser and persistence-failure testing is still required. Local IndexedDB is not a cloud backup and can be lost if browser site data is cleared. See roadmap.md for phase-level status.
 
----
 
-## 📊 Result Analysis
+## Supabase cloud persistence setup
 
-After checking answers, the application displays:
+1. Create a Supabase project and copy its Project URL and publishable (or anon) key into `.env.local` using `.env.example`.
+2. In the Supabase Dashboard, open **SQL Editor**, paste and run `supabase/migrations/202612100001_omr_cloud_attempts.sql`.
+3. In Authentication settings, configure the allowed site URL and email confirmation settings for your deployment.
+4. Restart the Vite dev server and sign in again.
 
-- ✅ Correct Answers
-- ❌ Wrong Answers
-- ⚪ Skipped Questions
-- 📈 Accuracy Percentage
-- 🎯 Total Score
-- 🏆 Obtained Marks / 720
+The OMR editor atomically saves locally to IndexedDB and its pending-sync outbox first. The outbox survives browser restarts and retries when the workspace opens or connectivity returns. Attempt snapshots are backed up to Supabase and answer-key PDFs are stored in a private bucket. Student history merges local attempts with the authenticated cloud records. Cloud sync errors do not delete or block the local copy.
 
-Example:
-
-```
-Correct        : 152
-Wrong          : 22
-Skipped        : 6
-
-Score          : 586 / 720
-
-Accuracy       : 84.44%
-```
-
----
-
-## 📖 Subject-wise Analysis
-
-Each subject includes:
-
-- Correct
-- Wrong
-- Skipped
-- Marks
-- Accuracy
-
-Example:
-
-```
-Physics
-
-Correct : 39
-Wrong   : 4
-Skipped : 2
-
-Marks   : 152 / 180
-
-Accuracy: 86.67%
-```
-
----
-
-## 📑 Question-wise Report
-
-Every question is analyzed individually.
-
-| Question | Your Answer | Correct Answer | Status |
-|-----------|-------------|----------------|--------|
-| 1 | 4 | 4 | ✅ Correct |
-| 2 | 2 | 3 | ❌ Wrong |
-| 3 | - | 1 | ⚪ Skipped |
-
-Filter by:
-
-- All
-- Correct
-- Wrong
-- Skipped
-
----
-
-## ⚙️ Custom Marking Scheme
-
-Supports editable marking scheme.
-
-Default:
-
-```
-Correct       +4
-
-Wrong         -1
-
-Skipped        0
-```
-
-Can easily be changed for other examinations.
-
----
-
-## 🎨 UI
-
-- Dark Theme
-- Responsive Design
-- Sticky Navigation
-- Modern OMR Bubble Interface
-- Clean Dashboard
-- Fast Performance
-
----
-
-## 🛠 Technologies Used
-
-- HTML5
-- CSS3
-- Vanilla JavaScript
-- Mozilla PDF.js
-
----
-
-## 📂 Project Structure
-
-```
-NEET-Answer-Checker/
-
-│── index.html
-│── style.css
-│── script.js
-│── README.md
-```
-
----
-
-## 🚀 Getting Started
-
-1. Download the project.
-2. Extract the folder.
-3. Open **index.html** in any modern browser.
-4. Click **Start Test**.
-5. Mark your responses.
-6. Submit your answers.
-7. Upload the official answer key PDF.
-8. View your detailed analysis instantly.
-
-No installation required.
-
-No npm.
-
-No backend.
-
-Runs entirely in your browser.
-
----
-
-## 🎯 Purpose
-
-This project was built for **personal NEET CBT practice** to quickly evaluate mock tests without manually checking every answer.
-
-It focuses on speed, simplicity, and detailed performance analysis while remaining completely offline.
-
----
-
-## 📌 Future Improvements
-
-- Previous test history
-- Performance trend graphs
-- OCR support for scanned answer keys
-- Answer key image upload
-- Question palette navigation
-- CSV/PDF result export improvements
-- Custom subject configuration
-
----
-
-## 📄 License
-
-This project is developed for **personal educational use** and practice purposes.
-````
+Never put a service-role key in `.env.local` or any `VITE_*` variable. Use only the publishable/anon key in the browser.

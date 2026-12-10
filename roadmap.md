@@ -1,0 +1,70 @@
+# NEET Practice Platform — Roadmap
+
+> Living delivery plan. Last updated: 2026-12-10.
+
+## Product goal
+
+Students solve their own physical NEET paper, record options in the 180-question OMR sheet, upload the answer-key PDF for that attempt, review extracted answers, calculate results, and retain personal records. This is not a digitized question bank.
+
+## Delivery principles
+
+- Preserve legacy OMR, PDF parsing, marking and result behaviour.
+- Local IndexedDB is the immediate recovery source; Supabase is cloud backup/history.
+- Students can access only their own attempts and private answer-key PDFs.
+- Never place service-role credentials in browser code.
+- Update relevant docs in the same commit as every code/schema/config change.
+- Admin remains deferred until student workflows are reliable.
+
+## Completed baseline
+
+- [x] React/Vite/TypeScript scaffold and Supabase Auth UI.
+- [x] Legacy app retained in legacy/.
+- [x] React OMR, PDF.js extraction, manual key correction, scoring and result analysis.
+- [x] IndexedDB serialized local saves and restore.
+- [x] Single active OMR editor per account/browser using Web Locks.
+- [x] Supabase attempt table and private answer-key bucket migration applied to the live project.
+- [x] Live database inspection confirms RLS, four attempt policies, private PDF bucket and four Storage ownership policies.
+
+## Phase 3 — Supabase cloud records
+
+- [x] Add SQL migration for student-owned OMR attempt snapshots.
+- [x] Enable RLS for attempt rows and private answer-key PDF storage.
+- [x] Add idempotent cloud upsert and authenticated owner check.
+- [x] Upload answer-key PDF to private per-user/per-attempt storage.
+- [x] Keep IndexedDB as primary save; cloud sync runs only after local save succeeds.
+- [x] Add cloud attempt listing API.
+- [x] Add restart-safe IndexedDB outbox atomically with local attempt writes.
+- [x] Upgrade existing IndexedDB databases to version 2 and create the pending-sync store without deleting existing attempts.
+- [x] Expose local history and pending-sync acknowledgement APIs used by the history and retry queue.
+- [x] Retry pending cloud snapshots on workspace restore and network reconnect.
+- [ ] Verify two-user RLS isolation and private PDF download using two real student accounts.
+- [ ] Add cross-device simultaneous-edit conflict resolution.
+- [ ] Add interrupted-upload and browser-restart end-to-end tests.
+
+## Phase 4 — Student history and result persistence
+
+- [x] Build student history from authenticated cloud records plus local attempts.
+- [x] Show attempt date, status, score, accuracy and answer counts.
+- [x] Build dashboard totals, best score and average accuracy.
+- [x] Add subject-level accuracy summary.
+- [ ] Add attempt detail and explicit restore/compare flows.
+
+## Phase 5 — Quality and release readiness
+
+- [x] Resolve Vercel TypeScript build errors by implementing the missing IndexedDB persistence APIs and removing an unused import.
+- [x] Make history ordering deterministic by latest updatedAt, with an ID tie-breaker; add regression coverage where createdAt conflicts with updatedAt.
+
+- [ ] Test offline, reconnect, interrupted upload, storage quota and browser restart in real browsers.
+- [ ] Test RLS with two independent student identities.
+- [ ] Test answer-key PDF privacy and download permissions.
+- [ ] Document deployment and recovery guidance.
+
+## Phase 6 — Admin dashboard (deferred)
+
+- [ ] Add server-controlled admin role and audited authorization.
+- [ ] Add registered student list, attempt counts and progress analytics.
+- [ ] Enforce admin permissions at database/server layer.
+
+## Release gates
+
+Do not mark cloud persistence production-ready until two-user RLS isolation, offline retry/recovery and private PDF access are verified end-to-end.

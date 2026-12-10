@@ -1,0 +1,62 @@
+# Product Specification — NEET OMR Practice
+
+> Last updated: 2026-12-10.
+
+## 1. Product scope
+
+Students already have physical question papers. They solve on paper, record their selected options in a digital OMR response sheet, upload their own answer-key PDF, review extracted answers, and calculate their result. The app does not contain question statements/options.
+
+## 2. Exam model
+
+- 180 questions, four options each.
+- Physics 1–45, Chemistry 46–90, Botany 91–135, Zoology 136–180.
+- Default 180-minute deadline and +4/-1/0 marking.
+- Preserve legacy PDF extraction, manual correction, question/subject analysis and print-to-PDF.
+
+## 3. Persistence model
+
+### Local-first and durable outbox
+
+IndexedDB schema version 2 is the immediate recovery source. Upgrading from version 1 adds the pending-sync object store while preserving existing attempt records. The attempts and pending-sync stores are updated in one read-write transaction. Every meaningful attempt snapshot is saved locally before cloud sync is attempted. The attempt and its pending-sync outbox entry are written in one IndexedDB transaction. The outbox is keyed by attempt ID and retains the newest unsynced snapshot, including the answer-key Blob. Browser restart does not discard queued work. Cloud sync removes only the exact snapshot version acknowledged by Supabase; a newer edit queued during an upload remains pending. Local history reads are scoped by user ID, and pending snapshots are read from the outbox by owner.
+
+### Cloud
+
+Supabase PostgreSQL table public.omr_attempts stores one JSON snapshot per attempt, keyed by stable UUID, with authenticated user_id, stage, timestamps, schema version, and private answer-key object path. Upsert on attempt ID makes retries idempotent. The browser verifies that the active Supabase user matches the attempt owner before upload/write.
+
+Answer-key PDFs are stored in the private omr-answer-keys bucket under a per-user/per-attempt path. PDFs are never public. The JSON snapshot excludes the binary Blob; it retains filename, size, and private storage path. The storage path is deterministic per attempt and filename, allowing safe retry after an interrupted upload.
+
+### History and dashboard
+
+History merges all local attempts with rows returned by the authenticated cloud query. The newest snapshot by updatedAt wins for a given attempt ID. Merged history is ordered by updatedAt descending (most recently changed attempt first), with attempt ID as a deterministic tie-breaker for equal timestamps. Creation time does not control recent-activity ordering. Dashboard and performance views calculate totals, best score, average accuracy and subject-level accuracy from evaluated attempts. Cloud read failures leave local history visible with a warning.
+
+## 4. Security and authorization
+
+- Supabase Auth identifies each student.
+- RLS is enabled and forced on public.omr_attempts; select/insert/update/delete policies require auth.uid() = user_id.
+- Private Storage policies require the first object path segment to equal auth.uid().
+- Students cannot access other students' rows or answer-key PDFs.
+- Never ship service-role credentials to the browser; use only project URL and publishable/anon key.
+- Admin role and dashboard are deferred; no student-controlled metadata can grant admin access.
+
+## 5. Failure behaviour
+
+- IndexedDB save failure is surfaced; do not claim local save succeeded.
+- Cloud failure must not discard a successfully saved local attempt.
+- UI must show local-save and cloud-sync statuses separately.
+- Do not delete a local attempt after cloud upload.
+- Pending sync snapshots survive browser restarts and are retried on next workspace restore or network reconnect.
+- A newer snapshot queued during an upload is never removed when an older snapshot succeeds.
+
+## 6. Migration and verification
+
+The cloud attempt migration has been applied to the configured Supabase project. Database inspection confirmed the attempt table, RLS, four owner policies, private PDF bucket and four Storage owner policies. Two-user isolation and PDF privacy still require live authenticated testing.
+
+## 7. Documentation contract
+
+Update this specification and roadmap in the same commit as any schema, behaviour, security, or architecture change. Update docs/agents.md when contributor rules change.
+
+## 8. Cloud sync implementation status
+
+Cloud writes are authenticated, owner-checked, idempotent and serialized. A restart-safe IndexedDB outbox atomically stores the latest unsynced snapshot alongside each local attempt. The app flushes pending snapshots when the OMR workspace restores and when network connectivity returns. Student history merges authenticated cloud records and local attempts; dashboard and performance views use evaluated attempt results.
+
+Known limitations: simultaneous edits on separate devices are not conflict-resolved; real two-user RLS and private PDF tests are pending; end-to-end interrupted upload and browser restart tests are pending. The application is not production-ready until those checks are completed.
