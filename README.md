@@ -1,47 +1,53 @@
 # NEET Practice Platform — React Migration
 
-This branch introduces a React + Vite + TypeScript foundation while keeping the stable Vanilla JS files on the branch for regression reference.
+This branch introduces the React + Vite + TypeScript foundation while preserving the original Vanilla JS application under legacy/ as the migration reference.
 
-## Important scope clarification
+## What this application does
 
-The current application is an **OMR response-sheet answer checker**. It has 180 answer bubbles, a timer, markers, PDF.js answer-key extraction and browser-side result analysis. It does not currently contain the actual 180 question statements/options. The new exam flow must continue to describe itself as an OMR sheet until a digitized paper is supplied.
+Students already have their own physical NEET question paper. They solve it on paper, record selected options in this application's 180-question OMR response sheet, and upload the answer-key PDF for that attempt to calculate and save their result.
+
+**This is not a digitized question-paper/question-bank application.** The app records OMR responses; it does not provide question statements or options.
+
+## Documentation
+
+- [Project roadmap](roadmap.md) — phases, status, release gates, and deferred admin scope.
+- [Product & technical specification](docs/specification.md) — user journeys, OMR rules, scoring, persistence, architecture, data model, security, and acceptance criteria.
+- [Agent & contributor rules](docs/agents.md) — mandatory engineering, testing, security, and documentation-update rules.
+
+Documentation is part of implementation: update relevant docs in the same commit/PR as every code, schema, configuration, or workflow change.
 
 ## Current migration deliverable
 
-- React 19 + Vite + TypeScript foundation
-- Supabase JS client configuration
-- Supabase email/password registration and login
-- Session restoration and protected student routes
-- Student dashboard shell
-- Exam information screen with start disabled until attempt persistence/scoring is implemented
-- Existing style.css and script.js retained for the legacy implementation
+- React 19 + Vite + TypeScript foundation.
+- Supabase JS client configuration.
+- Email/password signup and login scaffold.
+- Session restoration and protected student routes.
+- Student dashboard shell.
+- Exam information screen (start remains disabled until persistence/recovery and scoring are ready).
+- Original app retained under legacy/.
 
 ## Run locally
 
 Requires Node.js 20.19+ or 22.12+.
 
-```bash
-npm install
-cp .env.example .env.local
-# Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY
-npm run dev
-```
+    npm install
+    cp .env.example .env.local
+    # Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY
+    npm run dev
 
-PowerShell: `Copy-Item .env.example .env.local`
+PowerShell:
 
-Build: `npm run build`
+    Copy-Item .env.example .env.local
+
+Build and typecheck:
+
+    npm run typecheck
+    npm run build
 
 ## Supabase configuration
 
-Create a Supabase project, copy its Project URL and publishable/anon key into `.env.local`, enable email/password auth and configure local/production redirect URLs. Do not place a service-role key in browser code.
+Create a Supabase project, copy its Project URL and publishable/anon key into .env.local, enable email/password auth, and configure local/production redirect URLs. Never place a service-role key in browser code.
 
-## Migration phases
+## Current status
 
-1. Port OMR interactions and preserve current scoring/PDF behaviour; add regression tests.
-2. Implement IndexedDB save-on-change and deadline-based timer recovery.
-3. Add PostgreSQL schema, RLS, attempt lifecycle and secure server-side scoring.
-4. Add central answer-key administration/import.
-5. Add attempt history, subject analytics and PDF reports.
-6. Run multi-account, offline, recovery and deployment tests.
-
-The exam start button intentionally remains disabled until the attempt API and persistence are implemented. This prevents students from mistaking a UI scaffold for a fully recoverable, scored examination.
+The React app is a scaffold, not yet a complete replacement for the legacy OMR workflow. IndexedDB recovery, cloud attempt persistence, PDF answer-key migration, result history, and regression tests are pending. See roadmap.md for phase-level status.
