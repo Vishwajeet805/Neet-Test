@@ -88,3 +88,14 @@ Do not mark cloud persistence production-ready until two-user RLS isolation, off
 - [ ] Validate parser against multiple historical PDF variants and verify all fields before relying on automatic extraction.
 - [ ] Apply the imported-results migration after review/merge and verify owner isolation with two student accounts.
 - [ ] Verify print-to-PDF filename behaviour in Chrome and Edge.
+
+## Critical correctness and release hardening — December 2026
+
+- [x] Restrict answer-key extraction to complete answer-shaped rows; ignore headings and prose such as “Mock Test 12”.
+- [x] Lock OMR responses immediately after submission and prevent response edits while the timer is paused.
+- [x] Add Vercel SPA fallback so direct refreshes of /history and other client routes resolve to the app.
+- [x] Keep the sign-out action visible in the mobile navigation.
+- [x] Preserve negative imported scores and parse month-name dates as calendar dates without UTC day shifts.
+- [x] Add regression tests for answer-key headings, negative scores, and month-name dates.
+- [ ] Verify all five fixes in the Vercel preview and production browser flows before release.
+- [ ] Validate answer-key extraction against the real MS1 PDF and additional answer-key layouts; uncertain/unrecognized lines must remain blank for manual review.
