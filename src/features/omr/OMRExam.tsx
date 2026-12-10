@@ -5,6 +5,7 @@ import { extractTextFromPdf } from "./pdf";
 import { calculateResult } from "./scoring";
 import { getLatestAttempt, requestPersistentStorage, saveAttempt } from "./persistence/attemptDb";
 import { acquireAttemptTabLock } from "./persistence/attemptLock";
+import { isCloudSyncConfigured, syncAttemptToCloud } from "./persistence/cloudSync";
 import type { LocalAttempt } from "./types";
 import "./omr.css";
 
@@ -25,6 +26,7 @@ export function OMRExam({ userId }: { userId: string }) {
   const [attempt, setAttempt] = useState<LocalAttempt | null>(null);
   const [loading, setLoading] = useState(true);
   const [saveStatus, setSaveStatus] = useState<"saving" | "saved" | "error">("saved");
+  const [cloudStatus, setCloudStatus] = useState<"disabled" | "waiting" | "syncing" | "synced" | "offline" | "error">("disabled");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [theme, setTheme] = useState(() => localStorage.getItem("neet-theme") === "light" ? "light" : "dark");
@@ -85,6 +87,48 @@ export function OMRExam({ userId }: { userId: string }) {
       });
     return () => { active = false; };
   }, [attempt, loading, tabLock]);
+
+  useEffect(() => {
+    if (loading || tabLock !== "held" || !attempt || saveStatus !== "saved") return;
+    if (!isCloudSyncConfigured()) {
+      setCloudStatus("disabled");
+      return;
+    }
+    if (!navigator.onLine) {
+      setCloudStatus("offline");
+      return;
+    }
+    let active = true;
+    setCloudStatus("syncing");
+    syncAttemptToCloud(attempt)
+      .then(result => {
+        if (!active) return;
+        setCloudStatus("synced");
+        if (result.answerKeyStoragePath && attempt.answerKeyFile && !attempt.answerKeyFile.storagePath) {
+          setAttempt(current => current?.id === attempt.id && current.answerKeyFile
+            ? { ...current, answerKeyFile: { ...current.answerKeyFile, storagePath: result.answerKeyStoragePath! } }
+            : current);
+        }
+      })
+      .catch(reason => {
+        if (active) {
+          setCloudStatus(navigator.onLine ? "error" : "offline");
+          setError(reason instanceof Error ? `Cloud backup pending: ${reason.message}` : "Cloud backup failed. Your local attempt remains saved.");
+        }
+      });
+    return () => { active = false; };
+  }, [attempt, loading, tabLock, saveStatus]);
+
+  useEffect(() => {
+    const handleOnline = () => setCloudStatus("waiting");
+    const handleOffline = () => setCloudStatus("offline");
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+    };
+  }, []);
 
   useEffect(() => {
     if (!attempt || attempt.stage !== "answering" || attempt.timerPaused || !attempt.deadlineAt) return;
@@ -198,7 +242,7 @@ export function OMRExam({ userId }: { userId: string }) {
         <div className="omr-stat-grid"><div><b>180</b><span>Questions</span></div><div><b>180</b><span>Minutes</span></div><div><b>720</b><span>Maximum marks</span></div></div>
         <p>Use your own physical question paper. Mark your responses here, then upload the answer-key PDF for this attempt.</p>
         {error && <div className="omr-alert error">{error}</div>}
-        <div className="omr-alert">Attempts are saved in this browser profile. Cloud backup and cross-device history are not connected yet. Clearing browser site data can remove local attempts.</div>
+        <div className="omr-alert">Your attempt is saved on this device first, then backed up to your account when Supabase is configured and online. Local browser data can still be lost if site data is cleared before cloud sync completes.</div>
         <button className="omr-btn primary full" onClick={startNewAttempt}>Start test</button>
       </section></main>
     </section>;
@@ -210,7 +254,7 @@ export function OMRExam({ userId }: { userId: string }) {
       <div className="omr-brand"><b>NEET OMR Practice</b><small>Physical question paper · response sheet</small></div>
       <div className="omr-meta">
         {attempt.stage === "answering" && <><span>{attempted}/180 attempted</span><b className={remaining <= 300 ? "critical" : ""}>{formatDuration(remaining)}</b><button className="omr-btn ghost small" onClick={attempt.timerPaused ? resumeTimer : pauseTimer}>{attempt.timerPaused ? "Resume" : "Pause"}</button></>}
-        <span className={saveStatus === "saved" ? "saved" : saveStatus === "error" ? "save-error" : ""}>{saveStatus === "saved" ? "Saved on this device" : saveStatus === "saving" ? "Saving…" : "Save failed"}</span>
+        <span className={saveStatus === "saved" ? "saved" : saveStatus === "error" ? "save-error" : ""}>{saveStatus === "saved" ? "Saved on this device" : saveStatus === "saving" ? "Saving…" : "Save failed"} · {cloudStatus === "disabled" ? "Cloud not configured" : cloudStatus === "syncing" ? "Cloud syncing…" : cloudStatus === "synced" ? "Cloud backed up" : cloudStatus === "offline" ? "Cloud waiting for internet" : cloudStatus === "error" ? "Cloud backup pending" : "Cloud waiting"}</span>
         <button className="omr-btn ghost small" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>☼ / ☾</button>
       </div>
     </header>
@@ -250,13 +294,13 @@ export function OMRExam({ userId }: { userId: string }) {
         <section className="omr-panel"><span className="omr-eyebrow">ATTEMPT EVALUATED</span><h1>Your result</h1>
           <div className="omr-result-grid"><article className="score"><small>Score</small><b>{result.marks} / {result.maxMarks}</b></article>
             {[["Correct", result.correct], ["Wrong", result.wrong], ["Unattempted", result.skipped], ["Accuracy", `${result.accuracy.toFixed(2)}%`], ["Attempted", result.attempted], ["Starred", result.starredCount], ["Review", result.reviewCount]].map(([label, value]) => <article key={label}><small>{label}</small><b>{value}</b></article>)}
-          </div><div className="omr-bottom"><span>Saved on this device · cloud sync not connected</span><button className="omr-btn primary" onClick={() => window.print()}>Print / Save result PDF</button></div>
+          </div><div className="omr-bottom"><span>Saved on this device · cloud backup status shown above</span><button className="omr-btn primary" onClick={() => window.print()}>Print / Save result PDF</button></div>
         </section>
         <section className="omr-panel"><h2>Subject-wise analysis</h2><div className="omr-subject-results">{result.subjectStats.map(subject => <article key={subject.name}><h3>{subject.name} <small>Q{subject.from}–{subject.to}</small></h3><p>Correct {subject.correct} · Wrong {subject.wrong} · Blank {subject.skipped}</p><p>Marks {subject.marks} / {subject.maxMarks}</p><p>Accuracy {subject.accuracy.toFixed(2)}%</p><p>Star {subject.starred} · Review {subject.review}</p></article>)}</div></section>
         <section className="omr-panel"><div className="omr-panel-heading"><h2>Question-wise analysis</h2><select value={filter} onChange={event => setFilter(event.target.value as ResultFilter)}><option value="all">All questions</option><option value="correct">Correct</option><option value="wrong">Wrong</option><option value="skipped">Unattempted</option><option value="starred">Starred</option><option value="review">Review</option></select></div>
           <div className="omr-table-wrap"><table><thead><tr><th>Question</th><th>Your answer</th><th>Correct answer</th><th>Status</th><th>★</th><th>⚑</th></tr></thead><tbody>{result.perQuestion.filter(row => filter === "all" || (filter === "starred" ? row.starred : filter === "review" ? row.review : row.status === filter)).map(row => <tr key={row.question}><td>{row.question}</td><td>{row.userAnswer ?? "—"}</td><td>{row.correctAnswer ?? "—"}</td><td className={row.status}>{row.status}</td><td>{row.starred ? "★" : "—"}</td><td>{row.review ? "⚑" : "—"}</td></tr>)}</tbody></table></div>
         </section>
-        <div className="omr-bottom"><span>This completed attempt remains stored in this browser.</span><button className="omr-btn primary" onClick={startAnother}>Start new test</button></div>
+        <div className="omr-bottom"><span>This completed attempt remains stored on this device and is backed up when cloud sync succeeds.</span><button className="omr-btn primary" onClick={startAnother}>Start new test</button></div>
       </>}
     </main>
   </section>;

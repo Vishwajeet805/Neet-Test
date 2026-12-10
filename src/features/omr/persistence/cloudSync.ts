@@ -4,6 +4,7 @@ import type { LocalAttempt } from "../types";
 const projectUrl = import.meta.env.VITE_SUPABASE_URL;
 const publishableKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 let client: SupabaseClient | null = null;
+let syncQueue: Promise<unknown> = Promise.resolve();
 
 function getClient(): SupabaseClient {
   if (!projectUrl || !publishableKey) throw new Error("Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.");
@@ -15,7 +16,11 @@ function getClient(): SupabaseClient {
 
 export type CloudSyncResult = { syncedAt: string; answerKeyStoragePath: string | null };
 
-export async function syncAttemptToCloud(attempt: LocalAttempt): Promise<CloudSyncResult> {
+export function isCloudSyncConfigured(): boolean {
+  return Boolean(projectUrl && publishableKey);
+}
+
+async function writeAttemptToCloud(attempt: LocalAttempt): Promise<CloudSyncResult> {
   const supabase = getClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError) throw authError;
@@ -65,4 +70,11 @@ export async function listCloudAttempts(userId: string) {
     .order("updated_at", { ascending: false });
   if (error) throw error;
   return data ?? [];
+}
+
+/** Serial cloud writes so an older snapshot cannot overtake a newer edit. */
+export function syncAttemptToCloud(attempt: LocalAttempt): Promise<CloudSyncResult> {
+  const next = syncQueue.catch(() => undefined).then(() => writeAttemptToCloud(attempt));
+  syncQueue = next;
+  return next;
 }

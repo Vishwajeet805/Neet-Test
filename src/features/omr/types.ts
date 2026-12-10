@@ -4,6 +4,6 @@ export interface LocalAttempt {
   answers: Array<OptionValue | null>; keyAnswers: Array<OptionValue | null>;
   starred: number[]; review: number[]; marking: MarkingScheme;
   timerPaused: boolean; remainingSeconds: number; deadlineAt: number | null;
-  answerKeyFile: { name: string; size: number; blob: Blob } | null;
+  answerKeyFile: { name: string; size: number; blob: Blob; storagePath?: string } | null;
   extractedText: string; extractionMessage: string; result: ExamResult | null;
 }
