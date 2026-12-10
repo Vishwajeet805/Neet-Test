@@ -1,0 +1,23 @@
+.legacy-import{margin:24px 0;padding:22px;border:1px solid var(--line,#293449);border-radius:18px;background:var(--surface,#111827);color:var(--text,inherit)}
+.legacy-import-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.legacy-import-head h2,.legacy-import-list h3,.legacy-import-preview h3{margin:0 0 6px}
+.legacy-import-head p,.legacy-import-preview>.muted{margin:0;color:var(--muted,#94a3b8)}
+.legacy-import-file,.legacy-import-actions button{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:10px;padding:11px 15px;background:var(--accent,#2563eb);color:white;font-weight:700;cursor:pointer}
+.legacy-import-file input{display:none}
+.legacy-import-preview{margin-top:20px;padding:18px;border:1px solid var(--line,#293449);border-radius:14px}
+.legacy-import-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:16px}
+.legacy-import-fields label{display:grid;gap:6px;font-size:13px;font-weight:650}
+.legacy-import-fields input{min-width:0;width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--line,#293449);border-radius:9px;background:var(--background,#0b1220);color:var(--text,inherit)}
+.legacy-import-source,.legacy-import-message{color:var(--muted,#94a3b8);font-size:13px}
+.legacy-import-error{color:#ef4444}
+.legacy-import-subjects{display:flex;flex-wrap:wrap;gap:8px}
+.legacy-import-subjects span{padding:7px 10px;border:1px solid var(--line,#293449);border-radius:8px;font-size:12px}
+.legacy-import-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
+.legacy-import-actions .legacy-import-cancel{background:transparent;border:1px solid var(--line,#293449);color:var(--text,inherit)}
+.legacy-import-actions button:disabled{opacity:.55;cursor:not-allowed}
+.legacy-import-list{margin-top:22px}
+.legacy-import-list article{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 0;border-top:1px solid var(--line,#293449)}
+.legacy-import-list article div{display:grid;gap:4px}
+.legacy-import-list article small{color:var(--muted,#94a3b8)}
+@media(max-width:760px){.legacy-import-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.legacy-import-fields{grid-template-columns:1fr}}
