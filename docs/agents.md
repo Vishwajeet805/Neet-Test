@@ -33,3 +33,10 @@
 - Restore only records selected under the authenticated user's RLS context.
 - Test RLS isolation and private Storage access with two independent student accounts before calling the feature production-ready.
 - Provide a student-visible manual retry path for pending backups; never imply a local-only attempt is backed up.
+
+24. Every new OMR attempt must have a non-empty, trimmed test name (maximum 100 characters); keep older snapshots without testName readable with a legacy display fallback.
+25. Never fabricate question-level answers when importing a historical score report. Keep summary-only imports in a separate model/table and label them clearly in history.
+26. Parse historical PDFs client-side with PDF.js where selectable text exists. Do not silently switch to OCR or upload source PDFs; scanned files must be identified as unsupported until an explicit OCR workflow is added.
+27. Present extracted historical values for user review and correction before saving. Validate score/max marks and preserve unknown values as null rather than guessing.
+28. Imported result rows must have owner-scoped RLS, explicit minimum authenticated table grants, and no anon/PUBLIC access. Verify the signed-in owner before every import read/write.
+29. Update roadmap.md, docs/specification.md and docs/agents.md in the same PR for feature changes.

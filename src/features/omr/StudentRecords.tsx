@@ -6,6 +6,7 @@ import { getPendingSyncAttempts } from "./persistence/attemptDb";
 import { flushPendingSyncQueue } from "./persistence/syncQueue";
 import { isCloudSyncConfigured } from "./persistence/cloudSync";
 import "./records.css";
+import { HistoricalResultImport } from "./HistoricalResultImport";
 
 function useStudentAttempts(userId: string) {
   const [attempts, setAttempts] = useState<LocalAttempt[]>([]);
@@ -110,6 +111,7 @@ export function StudentHistory({ userId }: { userId: string }) {
   return <div className="wrap records-page">
     <p className="eyebrow">YOUR PRACTICE RECORDS</p><h1>Test history</h1>
     <p className="muted">Attempts from this device and your private Supabase account backup.</p>
+    <HistoricalResultImport userId={userId} />
     <section className="backup-status" aria-live="polite">
       <div className="backup-status-copy">
         <strong>{!cloudConfigured ? "Cloud backup not configured" : pendingCount > 0 ? `${pendingCount} backup(s) waiting to sync` : "Cloud backup up to date"}</strong>
@@ -128,7 +130,7 @@ export function StudentHistory({ userId }: { userId: string }) {
     {loading ? <div className="records-empty">Loading attempts…</div> : attempts.length === 0
       ? <div className="records-empty"><h2>No attempts yet</h2><p>Your tests will appear here after you start practising.</p><Link className="cta" to="/exam">Start your first test →</Link></div>
       : <div className="attempt-list">{attempts.map(attempt => <article className="attempt-card" key={attempt.id}>
-        <div className="attempt-card-head"><div><span className="attempt-date">{formatDate(attempt.createdAt)}</span><h2>NEET OMR Practice</h2></div><span className={attempt.stage === "result" ? "attempt-pill done" : "attempt-pill"}>{statusLabel(attempt)}</span></div>
+        <div className="attempt-card-head"><div><span className="attempt-date">{formatDate(attempt.createdAt)}</span><h2>{attempt.testName || "NEET OMR Practice"}</h2></div><span className={attempt.stage === "result" ? "attempt-pill done" : "attempt-pill"}>{statusLabel(attempt)}</span></div>
         <div className="attempt-card-actions"><label><input type="checkbox" checked={selectedIds.includes(attempt.id)} onChange={() => toggleCompare(attempt.id)} disabled={!selectedIds.includes(attempt.id) && selectedIds.length >= 2}/> Compare</label><Link to={`/history/${attempt.id}`}>View details →</Link><Link to={`/exam?attemptId=${encodeURIComponent(attempt.id)}`}>Restore / continue →</Link></div>
         {attempt.result ? <div className="attempt-metrics">
           <div><small>Score</small><strong>{attempt.result.marks} / {attempt.result.maxMarks}</strong></div>

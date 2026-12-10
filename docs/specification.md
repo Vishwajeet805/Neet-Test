@@ -74,3 +74,12 @@ Update this specification and roadmap in the same commit as any schema, behaviou
 Cloud writes are authenticated, owner-checked, idempotent and serialized. A restart-safe IndexedDB outbox atomically stores the latest unsynced snapshot alongside each local attempt. The app flushes pending snapshots when the OMR workspace restores and when connectivity returns. History offers manual refresh/retry and reports pending backups. Dashboard and performance views use evaluated attempt results.
 
 Known limitations: simultaneous edits on separate devices are not conflict-resolved; real two-user RLS and private PDF tests are pending; end-to-end interrupted upload and browser restart tests are pending. The application is not production-ready until those checks are completed.
+
+
+## 7. Named tests and historical result imports
+
+New OMR attempts require a student-entered test name (1–100 characters) before the timer starts. The name is persisted in the attempt snapshot, appears in the result heading, history card and attempt detail, and is used as the browser document title while printing so the suggested Save as PDF filename matches the test name. Existing snapshots without a name display the legacy fallback label and remain restorable.
+
+Historical result PDFs are parsed in the browser using the existing PDF.js text extraction dependency. The PDF is not uploaded or retained. The import screen presents extracted values for manual correction and confirmation before account storage. If no selectable text is present, the importer explains that this version does not OCR scanned PDFs. Imported records contain only the summary fields explicitly available in the report; they do not invent per-question responses or answer-key data.
+
+Imported summaries are stored separately in public.omr_imported_results, protected by forced RLS and owner-scoped SELECT/INSERT/DELETE policies. They appear in account history under a distinct Historical results section and are not treated as live OMR attempts for restore, compare, or question-level analytics. Only authenticated users receive the minimum table grants; anon and PUBLIC remain denied. The original PDF is discarded after parsing.
