@@ -24,11 +24,11 @@ Students already have a physical NEET question paper. They solve it on paper, re
 - [x] Supabase client configuration and email/password auth UI scaffolded.
 - [x] Protected student routes and dashboard shell scaffolded.
 - [x] Original Vanilla JS app retained under legacy/ as the behaviour reference.
-- [ ] React OMR workflow ported.
-- [ ] IndexedDB persistence and recovery implemented.
+- [x] Initial React OMR workflow ported (full browser regression verification pending).
+- [x] Initial versioned IndexedDB local attempt persistence and latest-attempt recovery implemented (failure/interruption testing pending).
 - [ ] Supabase attempt schema, RLS, and cloud sync implemented.
-- [ ] PDF answer-key workflow and result engine ported.
-- [ ] Automated tests and production build verified.
+- [x] Initial PDF.js extraction, manual key review, scoring, and result analysis ported (legacy fixture verification pending).
+- [ ] Automated tests and production build verified (CI workflow added; run result pending).
 
 ## Phases
 

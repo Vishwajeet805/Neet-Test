@@ -85,7 +85,8 @@ A task is incomplete if required documentation is stale or missing.
 ## 8. Testing and verification
 
 Before marking work complete:
-- Run npm run typecheck.
+- Run npm install when dependencies change and commit/update the lockfile when the project adopts one.
+- Run npm run typecheck, npm test, and npm run build.
 - Run npm run build.
 - Run relevant unit/integration tests; add tests for new logic and bug fixes.
 - For OMR/scoring changes, compare outputs with legacy fixtures.
@@ -120,3 +121,14 @@ A feature is done only when requirements and edge cases match docs/specification
 8. Only then begin the admin dashboard.
 
 Do not jump to admin work while the core student workflow can still lose data.
+
+
+## 12. OMR migration-specific checks
+
+- Preserve the legacy parser's accepted patterns and first-match-wins rule unless a documented parser change is approved.
+- Preserve the legacy rule that an attempted response with a blank answer-key cell is wrong; warn the student before evaluation when key cells are missing.
+- Keep PDF extraction in the browser; do not send answer-key content to logs or third-party services.
+- Save the entire local attempt snapshot, including the PDF Blob, through the serialized IndexedDB write queue.
+- Do not call a local save a cloud backup. UI wording must distinguish device-local persistence from confirmed cloud sync.
+- Use a deadline timestamp for the running timer; do not persist every one-second display tick.
+- Add or update scoring and parser tests with every relevant behaviour change.

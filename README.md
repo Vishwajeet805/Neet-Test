@@ -23,7 +23,7 @@ Documentation is part of implementation: update relevant docs in the same commit
 - Email/password signup and login scaffold.
 - Session restoration and protected student routes.
 - Student dashboard shell.
-- Exam information screen (start remains disabled until persistence/recovery and scoring are ready).
+- Initial React OMR workflow with local IndexedDB attempt persistence, PDF answer-key extraction, manual key correction, scoring, analysis, and print-to-PDF.
 - Original app retained under legacy/.
 
 ## Run locally
@@ -50,4 +50,4 @@ Create a Supabase project, copy its Project URL and publishable/anon key into .e
 
 ## Current status
 
-The React app is a scaffold, not yet a complete replacement for the legacy OMR workflow. IndexedDB recovery, cloud attempt persistence, PDF answer-key migration, result history, and regression tests are pending. See roadmap.md for phase-level status.
+The React OMR workflow now has an initial local-first implementation. Cloud sync, cross-device recovery, persisted student history, and admin analytics remain pending. Automated parser/scoring tests and a GitHub Actions CI workflow are included; the first CI run must be reviewed before calling the migration release-ready. Local IndexedDB is not a cloud backup and can be lost if browser site data is cleared. See roadmap.md for phase-level status.

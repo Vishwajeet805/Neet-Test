@@ -198,3 +198,12 @@ Test:
 ## 10. Documentation contract
 
 Update this specification in the same commit/PR whenever behaviour, architecture, schema, security, or acceptance criteria change. Update roadmap.md for phase/status changes and docs/agents.md for engineering-rule changes.
+
+
+## 11. React OMR migration implementation note
+
+The first React OMR implementation is available on the migration branch. It provides the 180-question subject-grouped response grid, answer toggle/clear, star/review markers, 180-minute deadline timer with pause/resume and automatic transition at expiry, manual response submission confirmation, student-uploaded PDF text extraction using PDF.js, manual answer-key correction, configurable marking, overall/subject/question analysis, and print-to-PDF output.
+
+Attempts are stored locally in IndexedDB with serialized writes and per-user latest-attempt recovery. The uploaded PDF Blob is retained in the local attempt record. This is not cloud backup: local records are confined to the same browser profile and origin, and may be lost if site data is cleared or the browser profile/storage is lost. The UI explicitly discloses this limitation. Cloud sync, cross-device recovery, student history, and admin reporting are not part of this implementation.
+
+The parser intentionally preserves the legacy regular-expression formats and first-match-wins behaviour. An attempted response with a missing answer-key entry remains wrong, matching the legacy scorer. Automated tests and CI workflow have been added, but they must pass before this phase can be marked complete.
