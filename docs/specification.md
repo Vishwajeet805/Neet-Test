@@ -27,7 +27,7 @@ Answer-key PDFs are stored in the private omr-answer-keys bucket under a per-use
 
 ### History and dashboard
 
-History merges all local attempts with rows returned by the authenticated cloud query. The newest snapshot by updatedAt wins for a given attempt ID, and the merged history is ordered by updatedAt descending (most recently changed attempt first). Dashboard and performance views calculate totals, best score, average accuracy and subject-level accuracy from evaluated attempts. Cloud read failures leave local history visible with a warning.
+History merges all local attempts with rows returned by the authenticated cloud query. The newest snapshot by updatedAt wins for a given attempt ID. Merged history is ordered by updatedAt descending (most recently changed attempt first), with attempt ID as a deterministic tie-breaker for equal timestamps. Creation time does not control recent-activity ordering. Dashboard and performance views calculate totals, best score, average accuracy and subject-level accuracy from evaluated attempts. Cloud read failures leave local history visible with a warning.
 
 ## 4. Security and authorization
 
