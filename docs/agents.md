@@ -19,6 +19,7 @@
 15. When changing IndexedDB stores, increment the database version and migrate additively; never delete existing student attempts during an upgrade.
 16. Keep attempt writes and outbox writes in the same transaction. Acknowledgement must delete only the exact snapshot version that was successfully synced.
 17. Do not start admin work until student attempt persistence, history and privacy are stable.
+18. Keep attempt detail, restore and comparison views owner-scoped; never trust a URL attempt ID without verifying both the authenticated user and the stored attempt owner. Restore a selected cloud snapshot into IndexedDB before opening it for editing. Keep comparisons read-only.
 
 ## Supabase cloud sync
 
