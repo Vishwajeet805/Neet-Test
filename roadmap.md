@@ -34,6 +34,8 @@ Students solve their own physical NEET paper, record options in the 180-question
 - [x] Keep IndexedDB as primary save; cloud sync runs only after local save succeeds.
 - [x] Add cloud attempt listing API.
 - [x] Add restart-safe IndexedDB outbox atomically with local attempt writes.
+- [x] Upgrade existing IndexedDB databases to version 2 and create the pending-sync store without deleting existing attempts.
+- [x] Expose local history and pending-sync acknowledgement APIs used by the history and retry queue.
 - [x] Retry pending cloud snapshots on workspace restore and network reconnect.
 - [ ] Verify two-user RLS isolation and private PDF download using two real student accounts.
 - [ ] Add cross-device simultaneous-edit conflict resolution.
@@ -48,6 +50,8 @@ Students solve their own physical NEET paper, record options in the 180-question
 - [ ] Add attempt detail and explicit restore/compare flows.
 
 ## Phase 5 — Quality and release readiness
+
+- [x] Resolve Vercel TypeScript build errors by implementing the missing IndexedDB persistence APIs and removing an unused import.
 
 - [ ] Test offline, reconnect, interrupted upload, storage quota and browser restart in real browsers.
 - [ ] Test RLS with two independent student identities.
