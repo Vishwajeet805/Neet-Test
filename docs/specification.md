@@ -1,6 +1,6 @@
 # Product Specification — NEET OMR Practice
 
-> Last updated: 2026-12-10 (cloud Data API grants and history diagnosis).
+> Last updated: 2026-12-11 (Cloud Backup Recovery controls).
 
 ## 1. Product scope
 
@@ -25,6 +25,8 @@ Supabase PostgreSQL table public.omr_attempts stores one JSON snapshot per attem
 
 Answer-key PDFs are stored in the private omr-answer-keys bucket under a per-user/per-attempt path. PDFs are never public. The JSON snapshot excludes the binary Blob; it retains filename, size, and private storage path. The storage path is deterministic per attempt and filename, allowing safe retry after an interrupted upload.
 
+The sync queue processes each owner's pending snapshots sequentially. A failed upload remains in IndexedDB and is reported, but does not prevent independent attempts later in the queue from being uploaded. Acknowledgement removes only the exact snapshot version that succeeded.
+
 ### History, attempt detail, restore and comparison
 
 History provides a detail route for each attempt. Evaluated attempts expose the saved result, subject-wise metrics and all 180 question-level response/key/status/flag records. In-progress attempts show response progress and their stage. A student can explicitly restore a selected attempt from history rather than being limited to the most recently updated attempt. The selected attempt is resolved from the signed-in owner's local IndexedDB record and cloud history; cloud lookup filters by both authenticated user ID and attempt ID. If the cloud snapshot is newer or is the only copy, any associated answer-key PDF is downloaded from the private bucket under the same authenticated session, then the complete selected snapshot is persisted to IndexedDB before it is loaded into the editable workspace.
@@ -34,6 +36,8 @@ Students can select two history records for side-by-side comparison of score, ac
 ### History and dashboard
 
 History merges all local attempts with rows returned by the authenticated cloud query. The newest snapshot by updatedAt wins for a given attempt ID. Merged history is ordered by updatedAt descending (most recently changed attempt first), with attempt ID as a deterministic tie-breaker for equal timestamps. Creation time does not control recent-activity ordering. Dashboard and performance views calculate totals, best score, average accuracy and subject-level accuracy from evaluated attempts. Cloud read failures leave local history visible with a warning.
+
+History also displays cloud backup readiness: whether cloud backup is configured, how many snapshots remain in the local outbox, and whether a refresh/retry is available. A signed-in student can manually refresh cloud history and flush pending backups. The action is disabled while offline or already running. Successful local attempts are never deleted when cloud backup fails.
 
 ## 4. Security and authorization
 
@@ -53,11 +57,13 @@ History merges all local attempts with rows returned by the authenticated cloud 
 - Do not delete a local attempt after cloud upload.
 - Pending sync snapshots survive browser restarts and are retried on next workspace restore or network reconnect.
 - A newer snapshot queued during an upload is never removed when an older snapshot succeeds.
+- One failed snapshot must not stop the queue from attempting other independent snapshots.
+- Manual retry is available from History when cloud is configured and the browser is online.
 - Data API access requires both PostgreSQL table grants and RLS policies. A correct RLS policy alone does not grant access to a table through PostgREST.
 
 ## 6. Migration and verification
 
-The cloud attempt migration has been applied to the configured Supabase project. Database inspection confirmed the attempt table, RLS, four owner policies, private PDF bucket and four Storage owner policies. A later live diagnosis found that the authenticated role lacked table DML grants, so the browser's history query could not reach the table. The additive grant migration has now been applied. Verification confirmed authenticated has SELECT/INSERT/UPDATE/DELETE, anon has no SELECT, and the table currently contains zero cloud attempt rows. The deployed browser history must still be refreshed with a real signed-in session to verify the complete user path. Two-user isolation and PDF privacy still require live authenticated testing.
+The cloud attempt migration has been applied to the configured Supabase project. Database inspection confirmed the attempt table, RLS, four owner policies, private PDF bucket and four Storage owner policies. A later live diagnosis found that the authenticated role lacked table DML grants, so the browser's history query could not reach the table. The additive grant migration has now been applied. Verification confirmed authenticated has SELECT/INSERT/UPDATE/DELETE, anon has no SELECT, and the table contained zero cloud attempt rows at the time of inspection. The user subsequently confirmed the deployed history screen was loading. Two-user isolation and PDF privacy still require live authenticated testing.
 
 ## 7. Documentation contract
 
@@ -65,6 +71,6 @@ Update this specification and roadmap in the same commit as any schema, behaviou
 
 ## 8. Cloud sync implementation status
 
-Cloud writes are authenticated, owner-checked, idempotent and serialized. A restart-safe IndexedDB outbox atomically stores the latest unsynced snapshot alongside each local attempt. The app flushes pending snapshots when the OMR workspace restores and when network connectivity returns. Student history merges authenticated cloud records and local attempts; dashboard and performance views use evaluated attempt results.
+Cloud writes are authenticated, owner-checked, idempotent and serialized. A restart-safe IndexedDB outbox atomically stores the latest unsynced snapshot alongside each local attempt. The app flushes pending snapshots when the OMR workspace restores and when connectivity returns. History offers manual refresh/retry and reports pending backups. Dashboard and performance views use evaluated attempt results.
 
 Known limitations: simultaneous edits on separate devices are not conflict-resolved; real two-user RLS and private PDF tests are pending; end-to-end interrupted upload and browser restart tests are pending. The application is not production-ready until those checks are completed.
