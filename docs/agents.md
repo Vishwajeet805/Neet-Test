@@ -16,7 +16,9 @@
 12. Report local-save and cloud-backup statuses separately. Do not claim cloud backup if the write failed or configuration is absent.
 13. For database changes, commit ordered SQL migrations and test them on a clean Supabase project. Test with two student identities.
 14. Run npm run typecheck, npm test, npm run build, and high/critical npm audit before completion. Report any checks that could not run.
-15. Do not start admin work until student attempt persistence, history and privacy are stable.
+15. When changing IndexedDB stores, increment the database version and migrate additively; never delete existing student attempts during an upgrade.
+16. Keep attempt writes and outbox writes in the same transaction. Acknowledgement must delete only the exact snapshot version that was successfully synced.
+17. Do not start admin work until student attempt persistence, history and privacy are stable.
 
 ## Supabase cloud sync
 
