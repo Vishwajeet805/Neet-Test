@@ -51,3 +51,10 @@ Apply `supabase/migrations/202612100001_omr_cloud_attempts.sql` to the target Su
 ## 7. Documentation contract
 
 Update this specification and roadmap in the same commit as any schema, behaviour, security, or architecture change. Update docs/agents.md when contributor rules change.
+
+
+## 8. Cloud sync implementation status
+
+The migration `supabase/migrations/202612100001_omr_cloud_attempts.sql` creates the owner-scoped attempt table and private answer-key bucket with row/object policies. The frontend syncs a snapshot only after the IndexedDB write resolves successfully, serializes cloud upserts, verifies the active auth user matches the attempt owner, and retries the current snapshot when the browser returns online. The latest cloud attempt can be restored on a new browser/device; its private PDF is downloaded under the same authenticated session.
+
+Known limitations: there is not yet a durable IndexedDB outbox for queued snapshots across browser restarts, full history UI, explicit remote-vs-local conflict resolution, orphaned storage object cleanup, or verified two-user RLS tests against the real Supabase project. The application is not production-ready until those checks are completed. A local attempt remains the primary copy until cloud backup reports success.

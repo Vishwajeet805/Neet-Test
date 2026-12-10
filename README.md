@@ -51,3 +51,15 @@ Create a Supabase project, copy its Project URL and publishable/anon key into .e
 ## Current status
 
 The React OMR workflow now has an initial local-first implementation. Cloud sync, cross-device recovery, persisted student history, and admin analytics remain pending. Automated parser/scoring tests and a GitHub Actions CI workflow are included. CI runs dependency audit, typecheck, tests, and production build. The 2026-12-10 run passed with 7 tests and zero high/critical npm audit findings; manual browser and persistence-failure testing is still required. Local IndexedDB is not a cloud backup and can be lost if browser site data is cleared. See roadmap.md for phase-level status.
+
+
+## Supabase cloud persistence setup
+
+1. Create a Supabase project and copy its Project URL and publishable (or anon) key into `.env.local` using `.env.example`.
+2. In the Supabase Dashboard, open **SQL Editor**, paste and run `supabase/migrations/202612100001_omr_cloud_attempts.sql`.
+3. In Authentication settings, configure the allowed site URL and email confirmation settings for your deployment.
+4. Restart the Vite dev server and sign in again.
+
+The OMR editor saves locally to IndexedDB first. Once that local write succeeds, it backs up the attempt snapshot to Supabase. Answer-key PDFs are stored in a private bucket. The app can restore the newest cloud attempt when signing in on another browser/device. Cloud sync errors do not delete or block the local copy.
+
+Never put a service-role key in `.env.local` or any `VITE_*` variable. Use only the publishable/anon key in the browser.
