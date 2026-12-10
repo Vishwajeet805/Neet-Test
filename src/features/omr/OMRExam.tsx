@@ -1,12 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";\nimport { useSearchParams } from "react-router-dom";
 import { OPTIONS, SUBJECTS, TEST_DURATION_SECONDS, TOTAL_QUESTIONS, type ExamStage, type OptionValue, type ResultFilter } from "./constants";
 import { parseAnswerKeyText } from "./answerKeyParser";
 import { extractTextFromPdf } from "./pdf";
 import { calculateResult } from "./scoring";
-import { getLatestAttempt, requestPersistentStorage, saveAttempt } from "./persistence/attemptDb";
+import { getAttemptById, getLatestAttempt, requestPersistentStorage, saveAttempt } from "./persistence/attemptDb";
 import { flushPendingSyncQueue } from "./persistence/syncQueue";
 import { acquireAttemptTabLock } from "./persistence/attemptLock";
-import { isCloudSyncConfigured, restoreLatestCloudAttempt } from "./persistence/cloudSync";
+import { isCloudSyncConfigured, restoreCloudAttempt, restoreLatestCloudAttempt } from "./persistence/cloudSync";
 import type { LocalAttempt } from "./types";
 import "./omr.css";
 
@@ -60,11 +60,11 @@ export function OMRExam({ userId }: { userId: string }) {
       releaseLock = result.release;
       setTabLock("held");
       Promise.allSettled([
-        getLatestAttempt(userId),
+        requestedAttemptId ? getAttemptById(userId, requestedAttemptId) : getLatestAttempt(userId),
         isCloudSyncConfigured() && navigator.onLine
-          ? restoreLatestCloudAttempt(userId)
+          ? (requestedAttemptId ? restoreCloudAttempt(userId, requestedAttemptId) : restoreLatestCloudAttempt(userId))
           : Promise.resolve(null),
-      ]).then(([localResult, cloudResult]) => {
+      ]).then(async ([localResult, cloudResult]) => {
         if (!active) return;
         const local = localResult.status === "fulfilled" ? localResult.value : null;
         const cloud = cloudResult.status === "fulfilled" ? cloudResult.value : null;
@@ -86,7 +86,7 @@ export function OMRExam({ userId }: { userId: string }) {
     });
     requestPersistentStorage().catch(() => false);
     return () => { active = false; releaseLock?.(); };
-  }, [userId]);
+  }, [userId, requestedAttemptId]);
 
   const updateAttempt = useCallback((change: (current: LocalAttempt) => LocalAttempt) => {
     setAttempt(current => current ? { ...change(current), updatedAt: Date.now() } : current);
