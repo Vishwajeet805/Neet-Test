@@ -1,0 +1,104 @@
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import type { LocalAttempt } from "./types";
+import { loadAttemptHistory } from "./persistence/history";
+import "./records.css";
+
+function useStudentAttempts(userId: string) {
+  const [attempts, setAttempts] = useState<LocalAttempt[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    loadAttemptHistory(userId).then(result => {
+      if (!active) return;
+      setAttempts(result.attempts);
+      setError(result.cloudError ?? "");
+    }).catch(reason => {
+      if (active) setError(reason instanceof Error ? reason.message : "Could not load attempts.");
+    }).finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [userId]);
+  return { attempts, loading, error };
+}
+
+const formatDate = (value: number) => new Intl.DateTimeFormat(undefined, {
+  day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
+}).format(new Date(value));
+
+function statusLabel(attempt: LocalAttempt) {
+  if (attempt.stage === "result" && attempt.result) return "Evaluated";
+  if (attempt.stage === "key_review") return "Answer key pending";
+  if (attempt.stage === "answering") return "In progress";
+  return "Not started";
+}
+
+export function StudentHistory({ userId }: { userId: string }) {
+  const { attempts, loading, error } = useStudentAttempts(userId);
+  return <div className="wrap records-page">
+    <p className="eyebrow">YOUR PRACTICE RECORDS</p><h1>Test history</h1>
+    <p className="muted">Attempts from this device and your private Supabase account backup.</p>
+    {error && <div className="records-notice">Cloud history could not refresh: {error}. Showing locally saved attempts.</div>}
+    {loading ? <div className="records-empty">Loading attempts…</div> : attempts.length === 0
+      ? <div className="records-empty"><h2>No attempts yet</h2><p>Your tests will appear here after you start practising.</p><Link className="cta" to="/exam">Start your first test →</Link></div>
+      : <div className="attempt-list">{attempts.map(attempt => <article className="attempt-card" key={attempt.id}>
+        <div className="attempt-card-head"><div><span className="attempt-date">{formatDate(attempt.createdAt)}</span><h2>NEET OMR Practice</h2></div><span className={attempt.stage === "result" ? "attempt-pill done" : "attempt-pill"}>{statusLabel(attempt)}</span></div>
+        {attempt.result ? <div className="attempt-metrics">
+          <div><small>Score</small><strong>{attempt.result.marks} / {attempt.result.maxMarks}</strong></div>
+          <div><small>Accuracy</small><strong>{attempt.result.accuracy.toFixed(1)}%</strong></div>
+          <div><small>Correct</small><strong>{attempt.result.correct}</strong></div>
+          <div><small>Wrong</small><strong>{attempt.result.wrong}</strong></div>
+          <div><small>Unattempted</small><strong>{attempt.result.skipped}</strong></div>
+        </div> : <p className="muted">{attempt.answers.filter(answer => answer !== null).length}/180 responses recorded. Continue your saved OMR attempt in the examination workspace.</p>}
+      </article>)}</div>}
+    <div className="records-footer"><span>{attempts.length} saved {attempts.length === 1 ? "attempt" : "attempts"}</span><Link to="/exam">Open OMR workspace →</Link></div>
+  </div>;
+}
+
+export function StudentPerformance({ userId }: { userId: string }) {
+  const { attempts, loading, error } = useStudentAttempts(userId);
+  const evaluated = useMemo(() => attempts.filter(row => row.stage === "result" && row.result), [attempts]);
+  const stats = useMemo(() => {
+    const results = evaluated.map(row => row.result!);
+    const average = results.length ? results.reduce((sum, row) => sum + row.marks, 0) / results.length : 0;
+    const best = results.length ? Math.max(...results.map(row => row.marks)) : 0;
+    const accuracy = results.length ? results.reduce((sum, row) => sum + row.accuracy, 0) / results.length : 0;
+    const subjects = ["Physics", "Chemistry", "Botany", "Zoology"].map(name => {
+      const rows = results.flatMap(result => result.subjectStats.filter(subject => subject.name === name));
+      const correct = rows.reduce((sum, row) => sum + row.correct, 0);
+      const attempted = rows.reduce((sum, row) => sum + row.correct + row.wrong, 0);
+      return { name, accuracy: attempted ? correct / attempted * 100 : 0, count: rows.length };
+    });
+    return { average, best, accuracy, subjects };
+  }, [evaluated]);
+
+  return <div className="wrap records-page">
+    <p className="eyebrow">YOUR PROGRESS</p><h1>Performance</h1>
+    <p className="muted">Progress is calculated from your evaluated attempts.</p>
+    {error && <div className="records-notice">Cloud refresh warning: {error}</div>}
+    {loading ? <div className="records-empty">Calculating progress…</div> : <>
+      <div className="records-stats">
+        <article><small>Evaluated tests</small><strong>{evaluated.length}</strong></article>
+        <article><small>Best score</small><strong>{evaluated.length ? stats.best.toFixed(1) + " / 720" : "—"}</strong></article>
+        <article><small>Average score</small><strong>{evaluated.length ? stats.average.toFixed(1) + " / 720" : "—"}</strong></article>
+        <article><small>Average accuracy</small><strong>{evaluated.length ? stats.accuracy.toFixed(1) + "%" : "—"}</strong></article>
+      </div>
+      <section className="subject-performance"><h2>Subject accuracy</h2>{stats.subjects.map(subject => <div className="subject-bar" key={subject.name}>
+        <div><b>{subject.name}</b><span>{subject.count ? subject.accuracy.toFixed(1) + "%" : "No result yet"}</span></div>
+        <div className="subject-track"><i style={{ width: subject.accuracy + "%" }}/></div>
+      </div>)}</section>
+      {evaluated.length === 0 && <div className="records-empty"><p>Complete an OMR test and upload its answer key to unlock your performance summary.</p><Link className="cta" to="/exam">Start a test →</Link></div>}
+    </>}
+  </div>;
+}
+
+export function useDashboardStats(userId: string) {
+  const { attempts, loading, error } = useStudentAttempts(userId);
+  const evaluated = attempts.filter(row => row.stage === "result" && row.result);
+  return {
+    loading, error, total: attempts.length,
+    best: evaluated.length ? Math.max(...evaluated.map(row => row.result!.marks)) : null,
+    accuracy: evaluated.length ? evaluated.reduce((sum, row) => sum + row.result!.accuracy, 0) / evaluated.length : null,
+  };
+}

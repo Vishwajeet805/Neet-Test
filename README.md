@@ -50,7 +50,7 @@ Create a Supabase project, copy its Project URL and publishable/anon key into .e
 
 ## Current status
 
-The React OMR workflow now has an initial local-first implementation. Cloud sync, cross-device recovery, persisted student history, and admin analytics remain pending. Automated parser/scoring tests and a GitHub Actions CI workflow are included. CI runs dependency audit, typecheck, tests, and production build. The 2026-12-10 run passed with 7 tests and zero high/critical npm audit findings; manual browser and persistence-failure testing is still required. Local IndexedDB is not a cloud backup and can be lost if browser site data is cleared. See roadmap.md for phase-level status.
+The React OMR workflow now has an initial local-first implementation. The OMR workflow now includes authenticated Supabase attempt backup, a restart-safe local sync outbox, private answer-key PDF storage, student test history, dashboard statistics, and subject-level performance summaries. Cross-device simultaneous-edit conflict resolution, real two-user RLS verification, and browser-level recovery tests remain pending. Automated parser/scoring tests and a GitHub Actions CI workflow are included. CI runs dependency audit, typecheck, tests, and production build. The 2026-12-10 run passed with 7 tests and zero high/critical npm audit findings; manual browser and persistence-failure testing is still required. Local IndexedDB is not a cloud backup and can be lost if browser site data is cleared. See roadmap.md for phase-level status.
 
 
 ## Supabase cloud persistence setup
@@ -60,6 +60,6 @@ The React OMR workflow now has an initial local-first implementation. Cloud sync
 3. In Authentication settings, configure the allowed site URL and email confirmation settings for your deployment.
 4. Restart the Vite dev server and sign in again.
 
-The OMR editor saves locally to IndexedDB first. Once that local write succeeds, it backs up the attempt snapshot to Supabase. Answer-key PDFs are stored in a private bucket. The app can restore the newest cloud attempt when signing in on another browser/device. Cloud sync errors do not delete or block the local copy.
+The OMR editor atomically saves locally to IndexedDB and its pending-sync outbox first. The outbox survives browser restarts and retries when the workspace opens or connectivity returns. Attempt snapshots are backed up to Supabase and answer-key PDFs are stored in a private bucket. Student history merges local attempts with the authenticated cloud records. Cloud sync errors do not delete or block the local copy.
 
 Never put a service-role key in `.env.local` or any `VITE_*` variable. Use only the publishable/anon key in the browser.

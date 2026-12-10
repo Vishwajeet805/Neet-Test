@@ -30,10 +30,10 @@ async function writeAttemptToCloud(attempt: LocalAttempt): Promise<CloudSyncResu
   const file = attempt.answerKeyFile;
   if (file?.blob && !answerKeyStoragePath) {
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-100) || "answer-key.pdf";
-    answerKeyStoragePath = `${user.id}/${attempt.id}/${crypto.randomUUID()}-${safeName}`;
+    answerKeyStoragePath = `${user.id}/${attempt.id}/${safeName}`;
     const { error } = await supabase.storage.from("omr-answer-keys").upload(answerKeyStoragePath, file.blob, {
       contentType: "application/pdf",
-      upsert: false,
+      upsert: true,
     });
     if (error) throw error;
   }

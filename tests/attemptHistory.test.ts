@@ -1,0 +1,28 @@
+import { describe, expect, it } from "vitest";
+import { mergeAttemptSnapshots } from "../src/features/omr/persistence/history";
+import type { LocalAttempt } from "../src/features/omr/types";
+
+function snapshot(id: string, updatedAt: number, createdAt = updatedAt): LocalAttempt {
+  return {
+    id, userId: "student-1", stage: "result", createdAt, updatedAt,
+    answers: [], keyAnswers: [], starred: [], review: [],
+    marking: { correct: 4, wrong: -1, unattempted: 0 },
+    timerPaused: true, remainingSeconds: 0, deadlineAt: null,
+    answerKeyFile: null, extractedText: "", extractionMessage: "", result: null,
+  };
+}
+
+describe("mergeAttemptSnapshots", () => {
+  it("keeps the newest snapshot per attempt and retains separate attempts", () => {
+    const merged = mergeAttemptSnapshots(
+      [snapshot("a", 10), snapshot("b", 20)],
+      [snapshot("a", 30), snapshot("c", 15)],
+    );
+    expect(merged.map(row => row.id)).toEqual(["b", "c", "a"]);
+    expect(merged.find(row => row.id === "a")?.updatedAt).toBe(30);
+  });
+
+  it("does not duplicate an attempt found in local and cloud storage", () => {
+    expect(mergeAttemptSnapshots([snapshot("a", 10)], [snapshot("a", 10)])).toHaveLength(1);
+  });
+});

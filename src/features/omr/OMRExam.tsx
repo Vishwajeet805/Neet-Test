@@ -4,8 +4,9 @@ import { parseAnswerKeyText } from "./answerKeyParser";
 import { extractTextFromPdf } from "./pdf";
 import { calculateResult } from "./scoring";
 import { getLatestAttempt, requestPersistentStorage, saveAttempt } from "./persistence/attemptDb";
+import { flushPendingSyncQueue } from "./persistence/syncQueue";
 import { acquireAttemptTabLock } from "./persistence/attemptLock";
-import { isCloudSyncConfigured, restoreLatestCloudAttempt, syncAttemptToCloud } from "./persistence/cloudSync";
+import { isCloudSyncConfigured, restoreLatestCloudAttempt } from "./persistence/cloudSync";
 import type { LocalAttempt } from "./types";
 import "./omr.css";
 
@@ -118,14 +119,14 @@ export function OMRExam({ userId }: { userId: string }) {
     }
     let active = true;
     setCloudStatus("syncing");
-    syncAttemptToCloud(locallySavedAttempt)
+    flushPendingSyncQueue(userId)
       .then(result => {
         if (!active) return;
-        setCloudStatus("synced");
-        if (result.answerKeyStoragePath && locallySavedAttempt.answerKeyFile && !locallySavedAttempt.answerKeyFile.storagePath) {
-          setAttempt(current => current?.id === locallySavedAttempt.id && current.answerKeyFile
-            ? { ...current, answerKeyFile: { ...current.answerKeyFile, storagePath: result.answerKeyStoragePath! } }
-            : current);
+        if (result.error) {
+          setCloudStatus(navigator.onLine ? "error" : "offline");
+          setError(`Cloud backup pending: ${result.error}. ${result.remaining} snapshot(s) remain queued locally.`);
+        } else {
+          setCloudStatus(result.remaining === 0 ? "synced" : "waiting");
         }
       })
       .catch(reason => {
@@ -135,7 +136,7 @@ export function OMRExam({ userId }: { userId: string }) {
         }
       });
     return () => { active = false; };
-  }, [locallySavedAttempt, loading, tabLock, networkOnline, cloudRetry]);
+  }, [locallySavedAttempt, loading, tabLock, networkOnline, cloudRetry, userId]);
 
   useEffect(() => {
     const handleOnline = () => { setNetworkOnline(true); setCloudRetry(value => value + 1); };

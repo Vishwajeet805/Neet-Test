@@ -15,23 +15,25 @@ Students already have physical question papers. They solve on paper, record thei
 
 ## 3. Persistence model
 
-### Local-first
+### Local-first and durable outbox
 
-IndexedDB is the immediate source for recovery. Every meaningful attempt snapshot is saved locally before cloud sync is attempted. Local save status and cloud sync status must never be conflated. Browser storage is device/profile/origin scoped and may be cleared by the user or browser.
+IndexedDB is the immediate recovery source. Every meaningful attempt snapshot is saved locally before cloud sync is attempted. The attempt and its pending-sync outbox entry are written in one IndexedDB transaction. The outbox is keyed by attempt ID and retains the newest unsynced snapshot, including the answer-key Blob. Browser restart does not discard queued work. Cloud sync removes only the exact snapshot version acknowledged by Supabase; a newer edit queued during an upload remains pending.
 
 ### Cloud
 
-Supabase PostgreSQL table `public.omr_attempts` stores one JSON snapshot per attempt, keyed by stable UUID, with authenticated `user_id`, stage, timestamps, schema version, and private answer-key object path. Upsert on attempt ID makes retries idempotent. The browser must verify that the active Supabase user matches the attempt owner before upload/write.
+Supabase PostgreSQL table public.omr_attempts stores one JSON snapshot per attempt, keyed by stable UUID, with authenticated user_id, stage, timestamps, schema version, and private answer-key object path. Upsert on attempt ID makes retries idempotent. The browser verifies that the active Supabase user matches the attempt owner before upload/write.
 
-Answer-key PDFs are stored in the private `omr-answer-keys` bucket under `{auth.uid()}/{attempt_id}/{unique-file-name}`. PDFs are never public. The JSON snapshot excludes the binary Blob; it retains filename, size, and private storage path.
+Answer-key PDFs are stored in the private omr-answer-keys bucket under a per-user/per-attempt path. PDFs are never public. The JSON snapshot excludes the binary Blob; it retains filename, size, and private storage path. The storage path is deterministic per attempt and filename, allowing safe retry after an interrupted upload.
 
-The initial implementation syncs after a successful IndexedDB write and exposes a cloud attempt listing function. A durable IndexedDB outbox, automatic retry across browser restarts, remote restore/merge and cross-device conflict resolution remain incomplete. Therefore this is an initial cloud backup, not yet a complete cross-device recovery guarantee.
+### History and dashboard
+
+History merges all local attempts with rows returned by the authenticated cloud query. The newest snapshot by updatedAt wins for a given attempt ID. Dashboard and performance views calculate totals, best score, average accuracy and subject-level accuracy from evaluated attempts. Cloud read failures leave local history visible with a warning.
 
 ## 4. Security and authorization
 
 - Supabase Auth identifies each student.
-- RLS is enabled and forced on `public.omr_attempts`; select/insert/update/delete policies require `auth.uid() = user_id`.
-- Private Storage policies require the first object path segment to equal `auth.uid()`.
+- RLS is enabled and forced on public.omr_attempts; select/insert/update/delete policies require auth.uid() = user_id.
+- Private Storage policies require the first object path segment to equal auth.uid().
 - Students cannot access other students' rows or answer-key PDFs.
 - Never ship service-role credentials to the browser; use only project URL and publishable/anon key.
 - Admin role and dashboard are deferred; no student-controlled metadata can grant admin access.
@@ -40,21 +42,21 @@ The initial implementation syncs after a successful IndexedDB write and exposes 
 
 - IndexedDB save failure is surfaced; do not claim local save succeeded.
 - Cloud failure must not discard a successfully saved local attempt.
-- UI must show local-save and cloud-sync states independently.
+- UI must show local-save and cloud-sync statuses separately.
 - Do not delete a local attempt after cloud upload.
-- If PDF upload succeeds but row upsert fails, retry may leave an orphaned private object; cleanup/retention job is future work.
+- Pending sync snapshots survive browser restarts and are retried on next workspace restore or network reconnect.
+- A newer snapshot queued during an upload is never removed when an older snapshot succeeds.
 
 ## 6. Migration and verification
 
-Apply `supabase/migrations/202612100001_omr_cloud_attempts.sql` to the target Supabase project. Verify two separate student accounts cannot read, update, or delete one another's attempts or files. Test PDF upload and owner-only download. Cloud features are not considered production-ready until project-level RLS verification and durable retry/recovery are complete.
+The cloud attempt migration has been applied to the configured Supabase project. Database inspection confirmed the attempt table, RLS, four owner policies, private PDF bucket and four Storage owner policies. Two-user isolation and PDF privacy still require live authenticated testing.
 
 ## 7. Documentation contract
 
 Update this specification and roadmap in the same commit as any schema, behaviour, security, or architecture change. Update docs/agents.md when contributor rules change.
 
-
 ## 8. Cloud sync implementation status
 
-The migration `supabase/migrations/202612100001_omr_cloud_attempts.sql` creates the owner-scoped attempt table and private answer-key bucket with row/object policies. The frontend syncs a snapshot only after the IndexedDB write resolves successfully, serializes cloud upserts, verifies the active auth user matches the attempt owner, and retries the current snapshot when the browser returns online. The latest cloud attempt can be restored on a new browser/device; its private PDF is downloaded under the same authenticated session.
+Cloud writes are authenticated, owner-checked, idempotent and serialized. A restart-safe IndexedDB outbox atomically stores the latest unsynced snapshot alongside each local attempt. The app flushes pending snapshots when the OMR workspace restores and when network connectivity returns. Student history merges authenticated cloud records and local attempts; dashboard and performance views use evaluated attempt results.
 
-Known limitations: there is not yet a durable IndexedDB outbox for queued snapshots across browser restarts, full history UI, explicit remote-vs-local conflict resolution, orphaned storage object cleanup, or verified two-user RLS tests against the real Supabase project. The application is not production-ready until those checks are completed. A local attempt remains the primary copy until cloud backup reports success.
+Known limitations: simultaneous edits on separate devices are not conflict-resolved; real two-user RLS and private PDF tests are pending; end-to-end interrupted upload and browser restart tests are pending. The application is not production-ready until those checks are completed.

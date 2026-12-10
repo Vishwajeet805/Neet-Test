@@ -18,34 +18,38 @@ Students solve their own physical NEET paper, record options in the 180-question
 ## Completed baseline
 
 - [x] React/Vite/TypeScript scaffold and Supabase Auth UI.
-- [x] Legacy app retained in `legacy/`.
+- [x] Legacy app retained in legacy/.
 - [x] React OMR, PDF.js extraction, manual key correction, scoring and result analysis.
 - [x] IndexedDB serialized local saves and restore.
 - [x] Single active OMR editor per account/browser using Web Locks.
-- [x] CI typecheck, tests and production build passed on the preceding implementation.
+- [x] Supabase attempt table and private answer-key bucket migration applied to the live project.
+- [x] Live database inspection confirms RLS, four attempt policies, private PDF bucket and four Storage ownership policies.
 
 ## Phase 3 — Supabase cloud records
 
-- [x] Add versioned SQL migration for student-owned OMR attempt snapshots.
+- [x] Add SQL migration for student-owned OMR attempt snapshots.
 - [x] Enable RLS for attempt rows and private answer-key PDF storage.
 - [x] Add idempotent cloud upsert and authenticated owner check.
 - [x] Upload answer-key PDF to private per-user/per-attempt storage.
 - [x] Keep IndexedDB as primary save; cloud sync runs only after local save succeeds.
-- [x] Add cloud attempt listing API for history/dashboard integration.
-- [ ] Apply migration to the actual Supabase project and verify policies with two student accounts.
-- [ ] Add durable offline outbox/retry across browser restarts and cross-device conflict resolution.
-- [ ] Add cloud restore/merge UI and end-to-end browser tests.
+- [x] Add cloud attempt listing API.
+- [x] Add restart-safe IndexedDB outbox atomically with local attempt writes.
+- [x] Retry pending cloud snapshots on workspace restore and network reconnect.
+- [ ] Verify two-user RLS isolation and private PDF download using two real student accounts.
+- [ ] Add cross-device simultaneous-edit conflict resolution.
+- [ ] Add interrupted-upload and browser-restart end-to-end tests.
 
 ## Phase 4 — Student history and result persistence
 
-- [ ] Build history page from authenticated cloud records.
-- [ ] Build dashboard totals, best score and average accuracy from evaluated attempts.
-- [ ] Add subject trends and attempt comparisons.
-- [ ] Confirm evaluated attempt snapshots remain reproducible.
+- [x] Build student history from authenticated cloud records plus local attempts.
+- [x] Show attempt date, status, score, accuracy and answer counts.
+- [x] Build dashboard totals, best score and average accuracy.
+- [x] Add subject-level accuracy summary.
+- [ ] Add attempt detail and explicit restore/compare flows.
 
 ## Phase 5 — Quality and release readiness
 
-- [ ] Test offline, reconnect, interrupted upload, storage quota and browser restart.
+- [ ] Test offline, reconnect, interrupted upload, storage quota and browser restart in real browsers.
 - [ ] Test RLS with two independent student identities.
 - [ ] Test answer-key PDF privacy and download permissions.
 - [ ] Document deployment and recovery guidance.
@@ -58,5 +62,4 @@ Students solve their own physical NEET paper, record options in the 180-question
 
 ## Release gates
 
-Do not mark cloud persistence production-ready until the migration is applied to the configured Supabase project, two-user RLS isolation is verified, offline retry is durable, and end-to-end recovery is tested.
-
+Do not mark cloud persistence production-ready until two-user RLS isolation, offline retry/recovery and private PDF access are verified end-to-end.
