@@ -135,3 +135,12 @@ Do not jump to admin work while the core student workflow can still lose data.
 - Do not call a local save a cloud backup. UI wording must distinguish device-local persistence from confirmed cloud sync.
 - Use a deadline timestamp for the running timer; do not persist every one-second display tick.
 - Add or update scoring and parser tests with every relevant behaviour change.
+
+
+## 13. Multi-tab local editing
+
+- Acquire an exclusive Web Lock scoped to the authenticated user before restoring or mutating local attempts.
+- Keep the lock for the OMR editor lifetime and release it on unmount; browser termination must release it automatically.
+- Fail closed if Web Locks are unavailable or another tab owns the lock. Do not implement an unverified localStorage lease as a safety substitute.
+- Explain that the policy applies to tabs in the same browser profile only; cloud/device conflict resolution remains a separate requirement.
+- Test two-tab contention, release after closing the owner tab, and recovery after browser restart before release sign-off.

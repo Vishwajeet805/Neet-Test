@@ -32,7 +32,7 @@ Students already have a physical NEET question paper. They solve it on paper, re
 
 ## Phases
 
-**Implementation status:** The first React OMR migration is implemented and CI-verified, but this is not yet a release sign-off. Manual browser testing, IndexedDB interruption/quota/corruption checks, multi-tab policy, cloud sync, and student history remain open.
+**Implementation status:** The first React OMR migration is implemented and CI-verified, but this is not yet a release sign-off. Manual browser testing, IndexedDB interruption/quota/corruption checks, lock lifecycle verification, cloud sync, and student history remain open.
 
 ### Phase 0 — Baseline audit and migration contract
 - [x] Confirm physical-paper + digital OMR product scope.
@@ -57,7 +57,8 @@ Students already have a physical NEET question paper. They solve it on paper, re
 - [x] Restore the latest saved attempt on the same browser profile after a reload; close/restart recovery still needs manual verification.
 - [x] Use deadline-based timer accounting; pause/resume adjusts the deadline.
 - [ ] Handle schema upgrades, quota, corruption, and unavailable storage without silently discarding data.
-- [ ] Define multi-tab conflict protection or a single-active-tab policy.
+- [x] Enforce one active OMR editor per signed-in account and browser profile using the Web Locks API; second tabs fail closed with recovery guidance.
+- [ ] Verify lock release after tab close/crash and browser restart in manual browser tests.
 - [x] Request persistent browser storage where supported (best effort only).
 - Exit: recovery tests pass and the UI never reports saved before the write succeeds.
 

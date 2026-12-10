@@ -4,6 +4,7 @@ import { parseAnswerKeyText } from "./answerKeyParser";
 import { extractTextFromPdf } from "./pdf";
 import { calculateResult } from "./scoring";
 import { getLatestAttempt, requestPersistentStorage, saveAttempt } from "./persistence/attemptDb";
+import { acquireAttemptTabLock } from "./persistence/attemptLock";
 import type { LocalAttempt } from "./types";
 import "./omr.css";
 
@@ -31,14 +32,39 @@ export function OMRExam({ userId }: { userId: string }) {
   const [filter, setFilter] = useState<ResultFilter>("all");
   const [keyTextVisible, setKeyTextVisible] = useState(false);
 
+  const [tabLock, setTabLock] = useState<"checking" | "held" | "blocked" | "unsupported">("checking");
+
   useEffect(() => {
     let active = true;
-    getLatestAttempt(userId)
-      .then(saved => { if (active) setAttempt(saved); })
-      .catch(reason => { if (active) setError(reason instanceof Error ? reason.message : "Could not restore local attempt."); })
-      .finally(() => { if (active) setLoading(false); });
+    let releaseLock: (() => void) | null = null;
+    acquireAttemptTabLock(userId).then(result => {
+      if (!active) { result.release(); return; }
+      if (!result.supported) {
+        setTabLock("unsupported");
+        setError("This browser does not support safe single-tab editing. Please use an up-to-date Chrome, Edge, Firefox, or Safari browser.");
+        setLoading(false);
+        return;
+      }
+      if (!result.acquired) {
+        setTabLock("blocked");
+        setError("This account already has the OMR workspace open in another tab. Switch to that tab or close it before continuing.");
+        setLoading(false);
+        return;
+      }
+      releaseLock = result.release;
+      setTabLock("held");
+      getLatestAttempt(userId)
+        .then(saved => { if (active) setAttempt(saved); })
+        .catch(reason => { if (active) setError(reason instanceof Error ? reason.message : "Could not restore local attempt."); })
+        .finally(() => { if (active) setLoading(false); });
+    }).catch(reason => {
+      if (active) {
+        setError(reason instanceof Error ? reason.message : "Could not acquire the OMR workspace lock.");
+        setLoading(false);
+      }
+    });
     requestPersistentStorage().catch(() => false);
-    return () => { active = false; };
+    return () => { active = false; releaseLock?.(); };
   }, [userId]);
 
   const updateAttempt = useCallback((change: (current: LocalAttempt) => LocalAttempt) => {
@@ -46,7 +72,7 @@ export function OMRExam({ userId }: { userId: string }) {
   }, []);
 
   useEffect(() => {
-    if (loading || !attempt) return;
+    if (loading || tabLock !== "held" || !attempt) return;
     let active = true;
     setSaveStatus("saving");
     saveAttempt(attempt)
@@ -58,7 +84,7 @@ export function OMRExam({ userId }: { userId: string }) {
         }
       });
     return () => { active = false; };
-  }, [attempt, loading]);
+  }, [attempt, loading, tabLock]);
 
   useEffect(() => {
     if (!attempt || attempt.stage !== "answering" || attempt.timerPaused || !attempt.deadlineAt) return;
@@ -162,7 +188,8 @@ export function OMRExam({ userId }: { userId: string }) {
     if (window.confirm("Start a new attempt? Your previous attempt will remain stored in this browser.")) startNewAttempt();
   };
 
-  if (loading) return <div className="omr-loading">Restoring your saved OMR attempt…</div>;
+  if (loading || tabLock === "checking") return <div className="omr-loading">Securing this OMR workspace and restoring your saved attempt…</div>;
+  if (tabLock !== "held") return <section className="omr-app" data-theme={theme}><main className="omr-container"><section className="omr-panel omr-start"><span className="omr-eyebrow">LOCAL ATTEMPT PROTECTION</span><h1>OMR workspace unavailable</h1><div className="omr-alert error">{error || "Could not secure this OMR workspace."}</div><p>Only one tab per signed-in account can edit local attempts at a time. This prevents two tabs from overwriting each other's autosaved answers.</p><button className="omr-btn primary full" onClick={() => window.location.reload()}>Try again</button></section></main></section>;
   if (!attempt || attempt.stage === "home") {
     return <section className="omr-app" data-theme={theme}>
       <header className="omr-topbar"><b>NEET OMR Practice</b><button className="omr-btn ghost" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>☼ / ☾</button></header>
