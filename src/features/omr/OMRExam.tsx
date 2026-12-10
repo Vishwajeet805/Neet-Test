@@ -188,6 +188,7 @@ export function OMRExam({ userId }: { userId: string }) {
     return Math.max(0, Math.ceil((attempt.deadlineAt - now) / 1000));
   }, [attempt, now]);
   const attempted = attempt ? answeredCount(attempt.answers) : 0;
+  const canEditResponses = !!attempt && attempt.stage === "answering" && !attempt.timerPaused && remaining > 0;
   const missingKeyCount = attempt ? attempt.keyAnswers.filter(answer => answer === null).length : TOTAL_QUESTIONS;
 
   const startNewAttempt = (requestedName: string) => {
@@ -202,11 +203,8 @@ export function OMRExam({ userId }: { userId: string }) {
     setNow(Date.now());
     setError("");
   };
-  const changeStage = (stage: ExamStage) => updateAttempt(current => ({
-    ...current, stage,
-    ...(stage === "key_review" ? { timerPaused: true, deadlineAt: null, remainingSeconds: remaining } : {}),
-  }));
   const chooseAnswer = (question: number, option: OptionValue, isKey = false) => updateAttempt(current => {
+    if (isKey ? current.stage !== "key_review" : current.stage !== "answering" || current.timerPaused || !current.deadlineAt || current.deadlineAt <= Date.now()) return current;
     const values = [...(isKey ? current.keyAnswers : current.answers)];
     values[question - 1] = values[question - 1] === option ? null : option;
     return isKey ? { ...current, keyAnswers: values } : { ...current, answers: values };
@@ -217,7 +215,7 @@ export function OMRExam({ userId }: { userId: string }) {
     return { ...current, [marker]: [...values].sort((a, b) => a - b) };
   });
   const clearAnswers = () => {
-    if (!attempt || !window.confirm("Clear all marked responses? This cannot be undone.")) return;
+    if (!attempt || !canEditResponses || !window.confirm("Clear all marked responses? This cannot be undone.")) return;
     updateAttempt(current => ({ ...current, answers: emptyAnswers(), starred: [], review: [] }));
   };
   const pauseTimer = () => {
@@ -233,10 +231,15 @@ export function OMRExam({ userId }: { userId: string }) {
     ...current, timerPaused: false, deadlineAt: Date.now() + current.remainingSeconds * 1000,
   }));
   const submitResponses = () => {
-    if (window.confirm(`Submit responses? Attempted: ${attempted}; unattempted: ${TOTAL_QUESTIONS - attempted}.`)) changeStage("key_review");
+    if (!attempt || !canEditResponses) return;
+    if (window.confirm(`Submit responses? Attempted: ${attempted}; unattempted: ${TOTAL_QUESTIONS - attempted}. Submitted responses will be locked.`)) {
+      updateAttempt(current => current.stage !== "answering" || current.timerPaused
+        ? current
+        : { ...current, stage: "key_review", timerPaused: true, deadlineAt: null, remainingSeconds: remaining });
+    }
   };
   const uploadAnswerKey = async (file?: File) => {
-    if (!file || !attempt) return;
+    if (!file || !attempt || attempt.stage !== "key_review") return;
     setBusy(true);
     setError("");
     try {
@@ -258,7 +261,7 @@ export function OMRExam({ userId }: { userId: string }) {
     } finally { setBusy(false); }
   };
   const calculate = () => {
-    if (!attempt) return;
+    if (!attempt || attempt.stage !== "key_review") return;
     if (missingKeyCount > 0 && !window.confirm(`${missingKeyCount} answer-key entries are blank. Attempted responses with a blank key are scored as wrong, matching the original application. Continue?`)) return;
     updateAttempt(current => ({
       ...current, stage: "result", timerPaused: true, deadlineAt: null,
@@ -311,14 +314,14 @@ export function OMRExam({ userId }: { userId: string }) {
     <main className="omr-container">
       {error && <div className="omr-alert error">{error}</div>}
       {attempt.stage === "answering" && <>
-        <div className="omr-intro"><div><span className="omr-eyebrow">YOUR PHYSICAL PAPER · YOUR RESPONSES</span><h1>Mark your answers</h1><p>Select an option; select it again to clear. Use ★ and ⚑ to flag questions.</p></div><div className="omr-actions"><button className="omr-btn ghost" onClick={clearAnswers}>Clear all</button><button className="omr-btn primary" onClick={submitResponses}>Submit responses →</button></div></div>
+        <div className="omr-intro"><div><span className="omr-eyebrow">YOUR PHYSICAL PAPER · YOUR RESPONSES</span><h1>Mark your answers</h1><p>Select an option; select it again to clear. Use ★ and ⚑ to flag questions.</p></div><div className="omr-actions"><button className="omr-btn ghost" onClick={clearAnswers} disabled={!canEditResponses}>Clear all</button><button className="omr-btn primary" onClick={submitResponses}>Submit responses →</button></div></div>
         {attempt.timerPaused && <div className="omr-alert">Test paused. Resume the timer when you are ready.</div>}
         <div className="omr-progress"><span>{attempted} / 180 attempted</span><div><i style={{ width: `${attempted / TOTAL_QUESTIONS * 100}%` }}/></div></div>
         {SUBJECTS.map(subject => <section className="omr-subject" key={subject.name}>
           <div className="omr-subject-title"><h2>{subject.name}</h2><small>Questions {subject.from}–{subject.to}</small></div>
           <div className="omr-grid">{Array.from({ length: subject.to - subject.from + 1 }, (_, index) => subject.from + index).map(question =>
             <div className="omr-row" key={question}><span className="omr-q">Q{question}</span>
-              <div className="omr-options">{OPTIONS.map(option => <button type="button" key={option} aria-label={`Question ${question}, option ${option}`} aria-pressed={attempt.answers[question - 1] === option} className={attempt.answers[question - 1] === option ? "bubble selected" : "bubble"} onClick={() => chooseAnswer(question, option)}>{option}</button>)}</div>
+              <div className="omr-options">{OPTIONS.map(option => <button type="button" key={option} aria-label={`Question ${question}, option ${option}`} aria-pressed={attempt.answers[question - 1] === option} className={attempt.answers[question - 1] === option ? "bubble selected" : "bubble"} disabled={!canEditResponses} onClick={() => chooseAnswer(question, option)}>{option}</button>)}</div>
               <div className="omr-markers"><button type="button" aria-label={`Star question ${question}`} aria-pressed={attempt.starred.includes(question)} className={attempt.starred.includes(question) ? "marker star on" : "marker star"} onClick={() => toggleMarker(question, "starred")}>★</button><button type="button" aria-label={`Mark question ${question} for review`} aria-pressed={attempt.review.includes(question)} className={attempt.review.includes(question) ? "marker review on" : "marker review"} onClick={() => toggleMarker(question, "review")}>⚑</button></div>
             </div>)}</div>
         </section>)}
@@ -336,7 +339,7 @@ export function OMRExam({ userId }: { userId: string }) {
             <div className={attempt.keyAnswers[question - 1] === null ? "omr-row missing" : "omr-row"} key={question}><span className="omr-q">Q{question}</span><div className="omr-options">{OPTIONS.map(option => <button type="button" key={option} aria-label={`Answer key question ${question}, option ${option}`} aria-pressed={attempt.keyAnswers[question - 1] === option} className={attempt.keyAnswers[question - 1] === option ? "bubble key-selected" : "bubble"} onClick={() => chooseAnswer(question, option, true)}>{option}</button>)}</div></div>)}</div></section>)}
         </section>
         <section className="omr-panel"><h2>Marking scheme</h2><div className="omr-marking">{(["correct", "wrong", "unattempted"] as const).map(key => <label key={key}>{key} marks<input type="number" step="0.25" value={attempt.marking[key]} onChange={event => updateAttempt(current => ({ ...current, marking: { ...current.marking, [key]: event.target.value === "" ? 0 : Number(event.target.value) } }))}/></label>)}</div>
-          <div className="omr-bottom"><button className="omr-btn ghost" onClick={() => changeStage("answering")}>← Back to OMR</button><button className="omr-btn primary" onClick={calculate}>Calculate result</button></div>
+          <div className="omr-bottom"><span>Submitted responses are locked and cannot be changed.</span><button className="omr-btn primary" onClick={calculate}>Calculate result</button></div>
         </section>
       </>}
       {attempt.stage === "result" && result && <>
