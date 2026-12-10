@@ -1,6 +1,6 @@
 # NEET Practice Platform — Roadmap
 
-> Living delivery plan. Last updated: 2026-12-10 (cloud Data API grants and history diagnosis).
+> Living delivery plan. Last updated: 2026-12-11 (Cloud Backup Recovery controls).
 
 ## Product goal
 
@@ -12,7 +12,7 @@ Students solve their own physical NEET paper, record options in the 180-question
 - Local IndexedDB is the immediate recovery source; Supabase is cloud backup/history.
 - Students can access only their own attempts and private answer-key PDFs.
 - Never place service-role credentials in browser code.
-- Update relevant docs in the same commit as every code/schema/config change.
+- Update relevant docs in the same commit as every code, schema, configuration, or workflow change.
 - Admin remains deferred until student workflows are reliable.
 
 ## Completed baseline
@@ -40,7 +40,7 @@ Students solve their own physical NEET paper, record options in the 180-question
 - [x] Grant minimum Data API table privileges to authenticated for public.omr_attempts; anon remains denied and RLS remains the row-level boundary.
 - [ ] Verify two-user RLS isolation and private PDF download using two real student accounts.
 - [ ] Add cross-device simultaneous-edit conflict resolution.
-- [ ] Add interrupted-upload and browser-restart end-to-end tests.
+- [x] Make queue flushing continue with independent attempts when one upload fails.
 
 ## Phase 4 — Student history and result persistence
 
@@ -51,6 +51,7 @@ Students solve their own physical NEET paper, record options in the 180-question
 - [x] Add attempt detail view with subject-wise and question-wise result review.
 - [x] Add explicit restore/continue for a selected attempt from history; selected cloud snapshots are owner-checked, private answer-key files are downloaded through authenticated Storage access, and the selected snapshot is saved locally before editing.
 - [x] Add side-by-side comparison for two selected attempts (score, accuracy, response counts and subject accuracy).
+- [x] Add History backup health panel with pending outbox count and manual refresh/retry action.
 
 ## Phase 5 — Quality and release readiness
 
@@ -58,7 +59,8 @@ Students solve their own physical NEET paper, record options in the 180-question
 - [x] Make history ordering deterministic by latest updatedAt, with an ID tie-breaker; add regression coverage where createdAt conflicts with updatedAt.
 - [x] Diagnose cloud history access failure: authenticated table privileges were missing even though owner-scoped RLS policies existed.
 - [x] Apply and verify SELECT/INSERT/UPDATE/DELETE grants for authenticated and confirm anon has no SELECT privilege.
-- [ ] Verify history refresh in the deployed app using a real signed-in student session.
+- [x] Add automated tests for queue success, per-attempt failure isolation, and acknowledgement safety.
+- [ ] Verify manual retry and cloud history refresh in the deployed app.
 - [ ] Test offline, reconnect, interrupted upload, storage quota and browser restart in real browsers.
 - [ ] Test RLS with two independent student identities.
 - [ ] Test answer-key PDF privacy and download permissions.
