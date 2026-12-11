@@ -55,3 +55,6 @@
 
 
 39. For known scanned report layouts, use bounded region-aware OCR rather than trusting one whole-page text stream. Use OCR word geometry to associate labels with values; preserve the generic OCR path for other layouts. Any inferred count must be mathematically constrained by explicit totals (for example, a 45-question subject card), and regression tests must cover the real observed layout.
+
+
+40. For generated scanned result layouts, do not assume subject values sit within a fixed pixel distance of labels; use row alignment and right-of-label geometry that is resilient to render scale. A missing summary count may be derived only from explicit arithmetic invariants (total - correct - skipped), with non-negative integer validation and human review. Keep regression samples for more than one report and verify the actual PDFs in-browser before merge.
