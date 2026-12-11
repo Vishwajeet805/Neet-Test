@@ -81,6 +81,38 @@ Zoology (Q136-180) Correct 34 Wrong 11 Skipped 0 Marks 125 / 180`,
     expect(ocrExtractor).toHaveBeenCalledWith(expect.any(File), onProgress);
   });
 
+  it("parses the second generated report sample with a recovered wrong count", async () => {
+    textExtractor.mockResolvedValue("");
+    ocrExtractor.mockResolvedValue({
+      text: "TOTAL 180 CORRECT 69 SKIPPED 90 MARKS 255 / 720",
+      confidence: 82,
+      reportText: `Date & Time: 03/10/2026
+Correct: 69
+Wrong: 21
+Skipped: 90
+Marks Obtained: 255 / 720
+Accuracy: 76.67%
+Maximum Marks: 720
+Physics (Q1-45) Correct 0 Wrong 0 Skipped 45 Marks 0 / 180
+Chemistry (Q46-90) Correct 0 Wrong 0 Skipped 45 Marks 0 / 180
+Botany (Q91-135) Correct 38 Wrong 7 Skipped 0 Marks 145 / 180
+Zoology (Q136-180) Correct 31 Wrong 14 Skipped 0 Marks 110 / 180`,
+    });
+
+    const result = await parseHistoricalResultPdf(
+      new File(["scanned-pdf"], "MS8.pdf", { type: "application/pdf" }),
+    );
+
+    expect(result.draft.testName).toBe("MS8");
+    expect(result.draft.examDate).toBe("2026-10-03");
+    expect(result.draft.score).toBe(255);
+    expect(result.draft.correct).toBe(69);
+    expect(result.draft.wrong).toBe(21);
+    expect(result.draft.skipped).toBe(90);
+    expect(result.draft.accuracy).toBe(76.67);
+    expect(result.draft.subjectStats.map(subject => subject.marks)).toEqual([0, 0, 145, 110]);
+  });
+
   it("surfaces OCR failures instead of creating a guessed result", async () => {
     textExtractor.mockResolvedValue("");
     ocrExtractor.mockRejectedValue(new Error("OCR could not recognize readable text in this PDF."));
