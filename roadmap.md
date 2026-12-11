@@ -105,7 +105,8 @@ Do not mark cloud persistence production-ready until two-user RLS isolation, off
 ## Phase 8 — Historical import integrity hardening
 
 - [x] Verify the historical-results table migration is already applied in production and inspect its RLS/grants.
-- [x] Align the database score constraint with the importer’s supported negative score range (`-max_marks` through `+max_marks`) in merged PR #9.
+- [x] Add the database score-constraint alignment migration in merged PR #9.
+- [ ] Apply the negative-score constraint migration to production and verify it before relying on negative historical-score imports.
 - [ ] Verify a negative historical score can be inserted and read back by its owner, while a second student cannot read it.
 - [ ] Keep subject-level imported marks editable across the valid negative-to-positive range.
 
