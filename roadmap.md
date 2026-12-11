@@ -121,3 +121,13 @@ Do not mark cloud persistence production-ready until two-user RLS isolation, off
 - [ ] Verify actual generated/scanned result PDFs from the deployed preview across multiple layouts and scan qualities.
 - [ ] Measure extraction accuracy for test name, date, total score, answer counts and subject-wise marks; tune OCR/render settings based on real samples.
 - [ ] Add Hindi OCR only if real result PDFs require it; English OCR is the initial model to keep downloads smaller.
+
+
+### PR #10 follow-up — generated report layout correction
+
+- [x] Inspect the supplied 8-page MS1 scanned result PDF; confirm OCR confidence alone did not ensure summary fields were extracted.
+- [x] Add a region-aware OCR pass for the app's own first-page summary cards and four subject cards.
+- [x] Normalize recognized totals and subject cards into the existing conservative parser format.
+- [x] Derive a missing subject skipped count only when the subject has exactly 45 questions and correct + wrong counts are present; infer zero correct/wrong only when all 45 are explicitly skipped.
+- [x] Add a regression test using the MS1 report's observed summary values and subject breakdown.
+- [ ] Validate the updated preview against the original MS1.pdf before merge.
