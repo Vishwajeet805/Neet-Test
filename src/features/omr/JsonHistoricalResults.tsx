@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { HistoricalResult, HistoricalResultsExport } from "./historicalResults";
-import { createHistoricalResultTemplate, exportHistoricalResults, parseHistoricalResultsJson, SUBJECT_KEYS, SUBJECT_LABELS } from "./historicalResults";
+import { createHistoricalResultTemplate, exportHistoricalResults, parseHistoricalResultsJson } from "./historicalResults";
 import { getAllHistoricalResults, saveHistoricalResultLocal } from "./persistence/attemptDb";
 import { isCloudSyncConfigured, listCloudHistoricalResults, saveHistoricalResultToCloud } from "./persistence/cloudSync";
 import "./historical-results.css";
@@ -22,7 +22,6 @@ function mergeResults(local: HistoricalResult[], cloud: HistoricalResult[]) {
   }
   return [...byId.values()].sort((a, b) => b.importedAt - a.importedAt);
 }
-const numberOrDash = (value: number | null) => value === null ? "Unavailable" : String(value);
 function templateExport(): HistoricalResultsExport {
   return {
     schemaVersion: "1.0",
@@ -38,8 +37,6 @@ export function JsonHistoricalResults({ userId }: { userId: string }) {
   const [results, setResults] = useState<HistoricalResult[]>([]);
   const [pending, setPending] = useState<HistoricalResultsExport | null>(null);
   const [duplicates, setDuplicates] = useState<string[]>([]);
-  const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -56,9 +53,8 @@ export function JsonHistoricalResults({ userId }: { userId: string }) {
   };
   useEffect(() => {
     let active = true;
-    setLoading(true);
     void refresh().catch(reason => setError(reason instanceof Error ? reason.message : "Could not load historical results."))
-      .finally(() => { if (active) setLoading(false); });
+      .finally(() => { if (!active) return; });
     return () => { active = false; };
   }, [userId]);
 
@@ -113,25 +109,6 @@ export function JsonHistoricalResults({ userId }: { userId: string }) {
       await refresh();
     } finally { setBusy(false); }
   };
-  const retryPending = async () => {
-    if (!cloudEnabled || busy) return;
-    setBusy(true); setMessage(""); setError("");
-    let synced = 0;
-    try {
-      for (const result of results.filter(row => row.syncStatus === "pending")) {
-        try {
-          await saveHistoricalResultToCloud(result);
-          await saveHistoricalResultLocal({ ...result, syncStatus: "synced" });
-          synced += 1;
-        } catch (reason) {
-          setMessage(reason instanceof Error ? reason.message : "Some backups remain pending.");
-        }
-      }
-      await refresh();
-      setMessage(`Backed up ${synced} historical result(s). Other records remain safely saved on this device.`);
-    } finally { setBusy(false); }
-  };
-  const exportOne = (result: HistoricalResult) => downloadJson(`${result.test.name.replace(/[^a-z0-9-_]+/gi, "-")}-result.json`, exportHistoricalResults([result]));
   const exportAll = () => downloadJson("neet-practice-historical-results.json", exportHistoricalResults(results));
 
   return <section className="historical-json">
