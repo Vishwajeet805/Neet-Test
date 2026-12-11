@@ -1,6 +1,8 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { LocalAttempt } from "../types";
 import type { ImportedResult } from "../legacyResultParser";
+import type { HistoricalResult } from "../historicalResults";
+import { createQuestionRows, emptySubjectMetrics, SUBJECT_KEYS } from "../historicalResults";
 
 const projectUrl = import.meta.env.VITE_SUPABASE_URL;
 const publishableKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -191,4 +193,94 @@ export async function listCloudImportedResults(userId: string): Promise<Imported
     accuracy: row.accuracy === null ? null : Number(row.accuracy),
     subjectStats: row.subject_stats ?? [],
   }));
+}
+
+
+/** Persist the canonical historical result payload after its IndexedDB save succeeds. */
+function stableJson(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(stableJson).join(",")}]`;
+  if (value && typeof value === "object") {
+    return `{${Object.entries(value as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b)).map(([key, entry]) => `${JSON.stringify(key)}:${stableJson(entry)}`).join(",")}}`;
+  }
+  return JSON.stringify(value) ?? "null";
+}
+
+export async function saveHistoricalResultToCloud(result: HistoricalResult): Promise<void> {
+  const supabase = getClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError) throw authError;
+  if (!user || user.id !== result.userId) throw new Error("Signed-in account does not own this historical result.");
+  const { userId: _userId, syncStatus: _syncStatus, ...canonicalPayload } = result;
+  const { error } = await supabase.from("omr_imported_results").upsert({
+    id: result.resultId,
+    user_id: user.id,
+    test_name: result.test.name,
+    exam_date: result.test.date,
+    imported_at: new Date(result.importedAt).toISOString(),
+    source_file_name: "structured-json",
+    score: result.summary.marks,
+    max_marks: result.test.maxMarks,
+    correct: result.summary.correct,
+    wrong: result.summary.wrong,
+    skipped: result.summary.skipped,
+    accuracy: result.summary.accuracy,
+    subject_stats: SUBJECT_KEYS.map(key => ({ name: key, ...result.subjects[key] })),
+    result_data: canonicalPayload,
+  }, { onConflict: "id", ignoreDuplicates: true });
+  if (error) throw error;
+  const { data: stored, error: readError } = await supabase.from("omr_imported_results")
+    .select("result_data").eq("user_id", user.id).eq("id", result.resultId).single();
+  if (readError) throw readError;
+  if (stableJson(stored.result_data) !== stableJson(canonicalPayload)) {
+    throw new Error("This result ID already exists with different data. The existing cloud record was not overwritten.");
+  }
+}
+
+export async function listCloudHistoricalResults(userId: string): Promise<HistoricalResult[]> {
+  const supabase = getClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError) throw authError;
+  if (!user || user.id !== userId) throw new Error("Cannot read another student's historical results.");
+  const { data, error } = await supabase.from("omr_imported_results")
+    .select("id, user_id, test_name, exam_date, imported_at, score, max_marks, correct, wrong, skipped, accuracy, subject_stats, result_data")
+    .eq("user_id", user.id)
+    .order("imported_at", { ascending: false });
+  if (error) throw error;
+  return (data ?? []).map(row => {
+    const importedAt = new Date(row.imported_at).getTime();
+    if (row.result_data && typeof row.result_data === "object") {
+      return {
+        ...(row.result_data as Omit<HistoricalResult, "userId" | "importedAt" | "syncStatus">),
+        userId: user.id,
+        importedAt,
+        syncStatus: "synced" as const,
+      };
+    }
+    const subjects = { physics: emptySubjectMetrics(), chemistry: emptySubjectMetrics(), botany: emptySubjectMetrics(), zoology: emptySubjectMetrics() };
+    for (const subject of (row.subject_stats ?? []) as Array<Record<string, unknown>>) {
+      const key = String(subject.name ?? "").toLowerCase();
+      if (key in subjects) Object.assign(subjects[key as keyof typeof subjects], {
+        correct: subject.correct ?? null, wrong: subject.wrong ?? null, skipped: subject.skipped ?? null,
+        marks: subject.marks ?? null, maxMarks: subject.maxMarks ?? null,
+        accuracy: subject.accuracy ?? null, starred: subject.starred ?? null, review: subject.review ?? null,
+      });
+    }
+    const questions = createQuestionRows();
+    return {
+      schemaVersion: "1.0" as const,
+      resultId: row.id,
+      userId: user.id,
+      test: { name: row.test_name, date: row.exam_date, totalQuestions: 180 as const, maxMarks: Number(row.max_marks) },
+      summary: {
+        correct: row.correct === null ? null : Number(row.correct),
+        wrong: row.wrong === null ? null : Number(row.wrong),
+        skipped: row.skipped === null ? null : Number(row.skipped),
+        attempted: row.correct === null || row.wrong === null ? null : Number(row.correct) + Number(row.wrong),
+        marks: Number(row.score),
+        accuracy: row.accuracy === null ? null : Number(row.accuracy),
+        starred: null, review: null,
+      },
+      subjects, questions, dataCompleteness: "summary_only" as const, importedAt, syncStatus: "synced" as const,
+    };
+  });
 }

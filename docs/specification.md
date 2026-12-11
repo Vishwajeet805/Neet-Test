@@ -80,7 +80,7 @@ Known limitations: simultaneous edits on separate devices are not conflict-resol
 
 New OMR attempts require a student-entered test name (1–100 characters) before the timer starts. The name is persisted in the attempt snapshot, appears in the result heading, history card and attempt detail, and is used as the browser document title while printing so the suggested Save as PDF filename matches the test name. Existing snapshots without a name display the legacy fallback label and remain restorable.
 
-Historical result PDFs are parsed in the browser using the existing PDF.js text extraction dependency. The PDF is not uploaded or retained. The import screen presents extracted values for manual correction and confirmation before account storage. If no selectable text is present, the importer explains that this version does not OCR scanned PDFs. Imported records contain only the summary fields explicitly available in the report; they do not invent per-question responses or answer-key data.
+Historical result import is JSON-first. A versioned NEET.practice JSON contract is the canonical source of truth. The older selectable-text PDF summary parser is retained only as a legacy compatibility path and is not the primary import workflow. Scanned PDF OCR is not part of the primary architecture. JSON is validated and previewed before confirmation; the original JSON file is processed in the browser and is not uploaded to Supabase Storage.
 
 Imported summaries are stored separately in public.omr_imported_results, protected by forced RLS and owner-scoped SELECT/INSERT/DELETE policies. They appear in account history under a distinct Historical results section and are not treated as live OMR attempts for restore, compare, or question-level analytics. Only authenticated users receive the minimum table grants; anon and PUBLIC remain denied. The original PDF is discarded after parsing. Scores must be within the inclusive range -max_marks through +max_marks; the database constraint must match the import form validation so negative totals are persisted rather than rejected.
 
@@ -93,3 +93,38 @@ Imported summaries are stored separately in public.omr_imported_results, protect
 - Mobile navigation must expose the account sign-out action.
 
 These invariants are regression-tested. Production release still requires browser verification of all affected flows and validation against real PDF layouts.
+
+
+## 10. Canonical historical result JSON
+
+### Export envelope
+
+- `schemaVersion` is required and currently `1.0`.
+- `exportedAt` is an ISO timestamp.
+- `results` is an array of independently identified historical result objects.
+- Each result has a stable UUID `resultId`; the account owner ID and local/cloud sync state are excluded from portable exports.
+- Import rejects unsupported schema versions, invalid result IDs, invalid dates, invalid metrics, duplicate IDs within a file, and question arrays that do not contain exactly 180 ordered entries.
+- If an imported result ID already exists in the account, it is skipped. Imports never overwrite existing results implicitly.
+
+### Per-result data
+
+- `test`: name, date-only YYYY-MM-DD value or null, totalQuestions (180), and maxMarks.
+- `summary`: correct, wrong, skipped, attempted, marks, accuracy, starred and review totals.
+- `subjects`: Physics, Chemistry, Botany and Zoology, each with correct, wrong, skipped, marks, maxMarks, accuracy, starred and review.
+- `questions`: 180 records with question number, subject, selected answer, correct answer, status, marks awarded, starred and review.
+- Missing historical facts are represented as null and displayed as Unavailable. Never infer a student's selected answer, answer key, starred flag or review flag.
+- `dataCompleteness` distinguishes full, partial and summary_only records. Legacy PDF summary rows remain readable and are never upgraded by fabricating question data.
+
+### Persistence and cost controls
+
+- IndexedDB is the first durable write. Historical results use a dedicated object store added by an additive database version 3 upgrade; existing attempt and pending-sync stores are preserved.
+- Supabase `public.omr_imported_results` keeps indexed summary columns for inexpensive history queries and an optional `result_data jsonb` column for the canonical detailed payload.
+- Existing summary-only rows keep `result_data = NULL`; the migration does not rewrite or delete them.
+- The canonical JSON payload is stored in PostgreSQL JSONB, not duplicated in Supabase Storage. JSON downloads and print-to-PDF are generated client-side.
+- Cloud backup happens only after IndexedDB succeeds. Failed cloud writes leave the local result marked pending for retry.
+- Every cloud operation verifies the authenticated owner; existing forced RLS and owner policies remain the access boundary.
+- The result-data migration is additive and must be applied to production only after its PR is reviewed and merged.
+
+### Detailed report
+
+Opening a historical result displays the overall summary, all four subject summaries (including starred/review counts), and the 180-question table. Each question preserves selected answer, correct answer, status, awarded marks, starred and review values when present. Null values are explicitly displayed as unavailable. Individual and complete-history JSON exports use the same versioned schema; print-to-PDF renders the displayed report from that JSON-backed data.
