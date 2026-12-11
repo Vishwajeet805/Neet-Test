@@ -42,6 +42,17 @@ Wrong: 50
 Skipped: 100
 Accuracy: 37.5`,
       confidence: 88,
+      reportText: `Date & Time: 04/10/2026
+Correct: 73
+Wrong: 17
+Skipped: 90
+Marks Obtained: 275 / 720
+Accuracy: 81.11%
+Maximum Marks: 720
+Physics (Q1-45) Correct 0 Wrong 0 Skipped 45 Marks 0 / 180
+Chemistry (Q46-90) Correct 0 Wrong 0 Skipped 45 Marks 0 / 180
+Botany (Q91-135) Correct 39 Wrong 6 Skipped 0 Marks 150 / 180
+Zoology (Q136-180) Correct 34 Wrong 11 Skipped 0 Marks 125 / 180`,
     });
     const onProgress = vi.fn();
 
@@ -54,9 +65,18 @@ Accuracy: 37.5`,
     expect(result.confidence).toBe(88);
     expect(result.draft.testName).toBe("Scanned Mock");
     expect(result.draft.examDate).toBe("2026-12-10");
-    expect(result.draft.score).toBe(-12);
+    expect(result.draft.score).toBe(275);
     expect(result.draft.maxMarks).toBe(720);
-    expect(result.draft.correct).toBe(30);
+    expect(result.draft.correct).toBe(73);
+    expect(result.draft.wrong).toBe(17);
+    expect(result.draft.skipped).toBe(90);
+    expect(result.draft.accuracy).toBe(81.11);
+    expect(result.draft.subjectStats).toEqual([
+      { name: "Physics", correct: 0, wrong: 0, skipped: 45, marks: 0, maxMarks: 180 },
+      { name: "Chemistry", correct: 0, wrong: 0, skipped: 45, marks: 0, maxMarks: 180 },
+      { name: "Botany", correct: 39, wrong: 6, skipped: 0, marks: 150, maxMarks: 180 },
+      { name: "Zoology", correct: 34, wrong: 11, skipped: 0, marks: 125, maxMarks: 180 },
+    ]);
     expect(ocrExtractor).toHaveBeenCalledOnce();
     expect(ocrExtractor).toHaveBeenCalledWith(expect.any(File), onProgress);
   });
