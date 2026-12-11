@@ -52,10 +52,7 @@ export function JsonHistoricalResults({ userId }: { userId: string }) {
     setResults(mergeResults(local, cloud));
   };
   useEffect(() => {
-    let active = true;
-    void refresh().catch(reason => setError(reason instanceof Error ? reason.message : "Could not load historical results."))
-      .finally(() => { if (!active) return; });
-    return () => { active = false; };
+    void refresh().catch(reason => setError(reason instanceof Error ? reason.message : "Could not load historical results."));
   }, [userId]);
 
   const fullCount = useMemo(() => results.filter(row => row.dataCompleteness === "full").length, [results]);
@@ -109,13 +106,32 @@ export function JsonHistoricalResults({ userId }: { userId: string }) {
       await refresh();
     } finally { setBusy(false); }
   };
+  const retryPending = async () => {
+    if (!cloudEnabled || busy) return;
+    setBusy(true); setMessage(""); setError("");
+    let synced = 0;
+    try {
+      for (const result of results.filter(row => row.syncStatus === "pending")) {
+        try {
+          await saveHistoricalResultToCloud(result);
+          await saveHistoricalResultLocal({ ...result, syncStatus: "synced" });
+          synced += 1;
+        } catch (reason) {
+          setMessage(reason instanceof Error ? reason.message : "Some backups remain pending.");
+        }
+      }
+      await refresh();
+      setMessage(`Backed up ${synced} historical result(s). Other records remain safely saved on this device.`);
+    } finally { setBusy(false); }
+  };
   const exportAll = () => downloadJson("neet-practice-historical-results.json", exportHistoricalResults(results));
 
   return <section className="historical-json">
     <div className="historical-json-head">
-      <div><h2>Historical results</h2><p>Import and export detailed result records using the versioned NEET.practice JSON format.</p></div>
+      <div><h2>Import historical tests</h2><p>Imported tests appear alongside your regular attempts in the Test history list below.</p></div>
       <div className="historical-json-actions">
         <button type="button" className="secondary" onClick={() => downloadJson("neet-practice-8-results-template.json", templateExport())}>Download 8-result template</button>
+        {cloudEnabled && results.some(row => row.syncStatus === "pending") && <button type="button" className="secondary" onClick={() => void retryPending()} disabled={busy}>{busy ? "Syncing…" : "Retry pending backups"}</button>}
         <button type="button" onClick={exportAll} disabled={!results.length}>Export all JSON</button>
         <label className="json-file-button">Import JSON<input type="file" accept="application/json,.json" disabled={busy} onChange={event => { void parseFile(event.target.files?.[0]); event.currentTarget.value = ""; }}/></label>
       </div>
