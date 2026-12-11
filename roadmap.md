@@ -1,6 +1,6 @@
 # NEET Practice Platform — Roadmap
 
-> Living delivery plan. Last updated: 2026-12-12 (scanned historical PDF OCR).
+> Living delivery plan. Last updated: 2026-12-12 (multi-sample scanned PDF OCR correction).
 
 ## Product goal
 
@@ -130,4 +130,8 @@ Do not mark cloud persistence production-ready until two-user RLS isolation, off
 - [x] Normalize recognized totals and subject cards into the existing conservative parser format.
 - [x] Derive a missing subject skipped count only when the subject has exactly 45 questions and correct + wrong counts are present; infer zero correct/wrong only when all 45 are explicitly skipped.
 - [x] Add a regression test using the MS1 report's observed summary values and subject breakdown.
-- [ ] Validate the updated preview against the original MS1.pdf before merge.
+- [x] Inspect the second supplied generated report (MS8.pdf) and identify missing wrong-count OCR plus subject-value horizontal-bound failures.
+- [x] Recover a missing wrong count only from the explicit total minus recognized correct and skipped counts; reject negative/non-integer results.
+- [x] Remove fixed horizontal-distance assumptions for right-aligned subject-card values while retaining same-row and right-of-label checks.
+- [x] Add MS8 summary regression coverage alongside the MS1 sample.
+- [ ] Validate both MS1.pdf and MS8.pdf in a real browser preview before merge.
