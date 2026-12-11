@@ -94,7 +94,7 @@ export async function extractTextFromPdfWithOcr(
       if (!context) throw new Error("Your browser could not prepare a canvas for PDF OCR.");
       canvas.width = Math.ceil(viewport.width);
       canvas.height = Math.ceil(viewport.height);
-      await page.render({ canvas, canvasContext: context, viewport }).promise;
+      await page.render({ canvasContext: context, viewport }).promise;
       const result = await worker.recognize(canvas);
       texts.push(result.data.text.trim());
       confidences.push(result.data.confidence);
