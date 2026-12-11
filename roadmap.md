@@ -105,6 +105,20 @@ Do not mark cloud persistence production-ready until two-user RLS isolation, off
 ## Phase 8 — Historical import integrity hardening
 
 - [x] Verify the historical-results table migration is already applied in production and inspect its RLS/grants.
-- [ ] Align the database score constraint with the importer’s supported negative score range (`-max_marks` through `+max_marks`).
+- [x] Align the database score constraint with the importer’s supported negative score range (`-max_marks` through `+max_marks`) in merged PR #9.
 - [ ] Verify a negative historical score can be inserted and read back by its owner, while a second student cannot read it.
 - [ ] Keep subject-level imported marks editable across the valid negative-to-positive range.
+
+
+## Phase 9 — JSON-first historical results
+
+- [x] Define a versioned canonical JSON contract for historical results, including overall summary, all four subject summaries, and 180 question records.
+- [x] Preserve selected answer, correct answer, status, awarded marks, starred and review values; unknown historical fields remain null/unavailable.
+- [x] Add JSON validation, batch import preview, duplicate-ID protection, individual export, complete-history export, and an eight-result MS1–MS8 starter template.
+- [x] Upgrade IndexedDB additively to version 3 with a dedicated historical-results store; local save occurs before cloud backup.
+- [x] Add cloud backup/read support for canonical JSON payloads while preserving legacy summary-only records.
+- [x] Add a nullable JSONB payload migration; existing rows remain intact and summary-only.
+- [ ] Apply the JSON payload migration to production only after this PR is reviewed and merged.
+- [ ] Populate the eight historical MS1–MS8 records from the original reports after all values are manually verified.
+- [ ] Verify import, local persistence, cloud backup/retry, duplicate handling, export/re-import, report display and two-student RLS isolation.
+- [ ] Replace the starter template with verified source data; do not invent question-level answers, dates, starred or review flags.
