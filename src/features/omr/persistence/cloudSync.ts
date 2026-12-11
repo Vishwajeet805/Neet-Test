@@ -197,6 +197,14 @@ export async function listCloudImportedResults(userId: string): Promise<Imported
 
 
 /** Persist the canonical historical result payload after its IndexedDB save succeeds. */
+function stableJson(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(stableJson).join(",")}]`;
+  if (value && typeof value === "object") {
+    return `{${Object.entries(value as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b)).map(([key, entry]) => `${JSON.stringify(key)}:${stableJson(entry)}`).join(",")}}`;
+  }
+  return JSON.stringify(value);
+}
+
 export async function saveHistoricalResultToCloud(result: HistoricalResult): Promise<void> {
   const supabase = getClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
@@ -218,8 +226,14 @@ export async function saveHistoricalResultToCloud(result: HistoricalResult): Pro
     accuracy: result.summary.accuracy,
     subject_stats: SUBJECT_KEYS.map(key => ({ name: key, ...result.subjects[key] })),
     result_data: canonicalPayload,
-  }, { onConflict: "id" });
+  }, { onConflict: "id", ignoreDuplicates: true });
   if (error) throw error;
+  const { data: stored, error: readError } = await supabase.from("omr_imported_results")
+    .select("result_data").eq("user_id", user.id).eq("id", result.resultId).single();
+  if (readError) throw readError;
+  if (stableJson(stored.result_data) !== stableJson(canonicalPayload)) {
+    throw new Error("This result ID already exists with different data. The existing cloud record was not overwritten.");
+  }
 }
 
 export async function listCloudHistoricalResults(userId: string): Promise<HistoricalResult[]> {
