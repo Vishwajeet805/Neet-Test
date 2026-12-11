@@ -52,3 +52,6 @@
 36. Keep selectable-text PDF extraction as the primary path; OCR is only a fallback when no meaningful text exists. Render scanned pages locally in the browser, never upload source result PDFs to an OCR provider, pin external OCR assets to explicit versions, enforce file/page limits, and always require human review before persisting OCR-derived values.
 37. OCR confidence is advisory, not a validation substitute. Flag low-confidence output, preserve negative scores and date-only values, never invent missing fields, and test both the text-native bypass and OCR fallback/failure paths.
 38. When OCR requires CDN-hosted workers or language assets, document the network dependency and privacy boundary; provide actionable errors when assets cannot load. Do not claim offline OCR support until all worker, WASM and language assets are bundled locally.
+
+
+39. For known scanned report layouts, use bounded region-aware OCR rather than trusting one whole-page text stream. Use OCR word geometry to associate labels with values; preserve the generic OCR path for other layouts. Any inferred count must be mathematically constrained by explicit totals (for example, a 45-question subject card), and regression tests must cover the real observed layout.
