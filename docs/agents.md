@@ -58,4 +58,4 @@
 42. Unknown historical facts must remain null and display as Unavailable. Never fabricate answer selections, answer keys, dates, marks, starred or review flags.
 43. IndexedDB upgrades must be additive. Version 3 adds the historical-results store without deleting or rewriting existing attempts or pending-sync records.
 44. Legacy summary-only historical rows remain readable as summary_only; do not synthesize question-level data for them.
-45. JSON import/export must round-trip the same schema version and result IDs. Test duplicate handling, invalid schema, malformed question arrays, and export privacy.
+45. JSON import/export must round-trip the same schema version and result IDs. Test duplicate handling, invalid schema, malformed question arrays, and export privacy.\n46. Render imported historical results inline in the unified Test history list with a clear Imported label. Keep their source table and owner-scoped RLS separate from live OMR attempts; do not fabricate attempts or expose restore/continue or live-attempt comparison actions for imported rows.
