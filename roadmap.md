@@ -1,6 +1,6 @@
 # NEET Practice Platform — Roadmap
 
-> Living delivery plan. Last updated: 2026-12-12 (historical score constraint hardening).
+> Living delivery plan. Last updated: 2026-12-12 (scanned historical PDF OCR).
 
 ## Product goal
 
@@ -105,6 +105,19 @@ Do not mark cloud persistence production-ready until two-user RLS isolation, off
 ## Phase 8 — Historical import integrity hardening
 
 - [x] Verify the historical-results table migration is already applied in production and inspect its RLS/grants.
-- [ ] Align the database score constraint with the importer’s supported negative score range (`-max_marks` through `+max_marks`).
+- [x] Align the database score constraint with the importer’s supported negative score range (`-max_marks` through `+max_marks`); PR #9 merged and migration applied/verified in production.
 - [ ] Verify a negative historical score can be inserted and read back by its owner, while a second student cannot read it.
-- [ ] Keep subject-level imported marks editable across the valid negative-to-positive range.
+- [x] Keep subject-level imported marks editable across the valid negative-to-positive range.
+
+
+## Phase 9 — Scanned historical result OCR
+
+- [x] Preserve PDF.js selectable-text extraction as the first and fastest path.
+- [x] Add browser-side OCR fallback for scanned/image-only PDFs using PDF.js page rendering and a pinned Tesseract.js worker.
+- [x] Keep source PDF pages in the browser; do not upload or retain the original file.
+- [x] Show page/stage progress and OCR confidence; require manual review and correction before saving.
+- [x] Bound OCR work to 20 MB PDFs and a maximum of 8 pages per import.
+- [x] Add automated tests for selectable-text bypass, scanned-PDF OCR fallback, negative score parsing from OCR text, and OCR failure handling.
+- [ ] Verify actual generated/scanned result PDFs from the deployed preview across multiple layouts and scan qualities.
+- [ ] Measure extraction accuracy for test name, date, total score, answer counts and subject-wise marks; tune OCR/render settings based on real samples.
+- [ ] Add Hindi OCR only if real result PDFs require it; English OCR is the initial model to keep downloads smaller.
