@@ -1,6 +1,6 @@
 # NEET Practice Platform — Roadmap
 
-> Living delivery plan. Last updated: 2026-12-12 (historical score constraint hardening).
+> Living delivery plan. Last updated: 2026-12-12 (unified imported and live test history).
 
 ## Product goal
 
