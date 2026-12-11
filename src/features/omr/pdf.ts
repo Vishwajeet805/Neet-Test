@@ -79,7 +79,14 @@ function valueBelow(words: OcrWord[], label: RegExp, percent = false): string | 
   return candidates[0]?.text.replace(",", ".") ?? null;
 }
 function parseReportSummary(words: OcrWord[]) {
-  const correct=valueBelow(words,/^CORRECT$/i), wrong=valueBelow(words,/^WRONG$/i), skipped=valueBelow(words,/^SKIPPED$/i);
+  const correct=valueBelow(words,/^CORRECT$/i), detectedWrong=valueBelow(words,/^WRONG$/i), skipped=valueBelow(words,/^SKIPPED$/i);
+  const total=valueBelow(words,/^TOTAL$/i);
+  // Some scans lose the red WRONG-card digits. Recover only when the report's
+  // explicit total, correct and skipped values make the remaining count exact.
+  const derivedWrong = !detectedWrong && total && correct && skipped
+    ? String(Number(total) - Number(correct) - Number(skipped))
+    : null;
+  const wrong = detectedWrong ?? (derivedWrong !== null && Number.isInteger(Number(derivedWrong)) && Number(derivedWrong) >= 0 ? derivedWrong : null);
   const accuracy=valueBelow(words,/^ACCURACY$/i,true);
   const marksAnchor=words.filter(word => /^MARKS$/i.test(word.text.trim())).sort((a,b)=>b.bbox.x0-a.bbox.x0)[0];
   let scoreParts:string[]=[];
@@ -97,6 +104,9 @@ function parseSubjectCard(words:OcrWord[],name:string,range:string) {
   const valueRightOf=(label:RegExp)=>{
     const anchor=words.find(word=>label.test(word.text.trim())); if(!anchor)return null;
     const y=(anchor.bbox.y0+anchor.bbox.y1)/2;
+    // Values in these cards are right-aligned near the far card edge, not
+    // directly beside their labels. Restrict by row and direction, not a
+    // fixed horizontal pixel distance that varies with PDF render scale.
     const candidates=words.filter(word=>word.bbox.x0>anchor.bbox.x1+12&&Math.abs((word.bbox.y0+word.bbox.y1)/2-y)<=28&&numericWord(word)).sort((a,b)=>a.bbox.x0-b.bbox.x0);
     return candidates[0]?.text.replace(",",".")??null;
   };
