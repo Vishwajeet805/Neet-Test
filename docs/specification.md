@@ -106,3 +106,8 @@ Historical import keeps selectable-text extraction as the primary path. If PDF.j
 - OCR output is parsed using the same conservative summary parser as selectable text. Missing or uncertain fields are not fabricated; the student must review and correct the editable preview before confirming the import.
 - OCR failure or unreadable scans stop the import and do not create a database record. Handwriting is not supported by the initial printed-text OCR model.
 - Initial OCR language is English. Additional language models require measured evidence from real result layouts because they increase download size and may alter recognition quality.
+
+
+### Generated NEET Answer Checker report layout
+
+For scanned PDFs produced by this application, OCR performs a targeted first-page pass when the page is identified as a Subject-wise Analysis report. It recognizes the summary-card region and the four 45-question subject-card regions independently, then normalizes the results into the same parser used by other PDFs. Subject skipped counts may be derived only when the 45-question total makes the result unambiguous; no unknown summary score or answer count is fabricated. The editable review remains mandatory.
