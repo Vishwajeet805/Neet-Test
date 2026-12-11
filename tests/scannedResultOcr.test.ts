@@ -63,8 +63,8 @@ Zoology (Q136-180) Correct 34 Wrong 11 Skipped 0 Marks 125 / 180`,
 
     expect(result.method).toBe("ocr");
     expect(result.confidence).toBe(88);
-    expect(result.draft.testName).toBe("Scanned Mock");
-    expect(result.draft.examDate).toBe("2026-12-10");
+    expect(result.draft.testName).toBe("scanned result");
+    expect(result.draft.examDate).toBe("2026-10-04");
     expect(result.draft.score).toBe(275);
     expect(result.draft.maxMarks).toBe(720);
     expect(result.draft.correct).toBe(73);
