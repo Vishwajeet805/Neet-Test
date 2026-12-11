@@ -111,3 +111,8 @@ Historical import keeps selectable-text extraction as the primary path. If PDF.j
 ### Generated NEET Answer Checker report layout
 
 For scanned PDFs produced by this application, OCR performs a targeted first-page pass when the page is identified as a Subject-wise Analysis report. It recognizes the summary-card region and the four 45-question subject-card regions independently, then normalizes the results into the same parser used by other PDFs. Subject skipped counts may be derived only when the 45-question total makes the result unambiguous; no unknown summary score or answer count is fabricated. The editable review remains mandatory.
+
+
+### Generated report layout OCR — second sample correction
+
+The app's generated scanned report layout uses right-aligned subject-card values; OCR word association must use same-row geometry and direction rather than a fixed horizontal pixel distance. If the red WRONG summary-card number is not recognized, the importer may derive it only when the explicit total, correct and skipped counts are all recognized and the remainder is a non-negative integer. OCR confidence remains advisory; every value stays editable for human review. The MS1 and MS8 report samples are regression references, but browser-level validation against both original PDFs is still required before merge.
