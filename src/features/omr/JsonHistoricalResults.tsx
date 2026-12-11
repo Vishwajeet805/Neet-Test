@@ -46,7 +46,7 @@ export function JsonHistoricalResults({ userId }: { userId: string }) {
   const cloudEnabled = isCloudSyncConfigured();
 
   const refresh = async () => {
-    const local = await getAllHistoricalResults(userId) as HistoricalResult[];
+    const local = await getAllHistoricalResults(userId) as unknown as HistoricalResult[];
     let cloud: HistoricalResult[] = [];
     if (cloudEnabled) {
       try { cloud = await listCloudHistoricalResults(userId); }
