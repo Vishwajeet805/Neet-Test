@@ -47,3 +47,15 @@
 33. Keep SPA deep-link refresh support configured for the production hosting provider and verify direct refresh on nested routes.
 34. Ensure account sign-out remains reachable at mobile breakpoints.
 35. Keep database CHECK constraints aligned with frontend validation and parser semantics; historical result scores may be negative down to -max_marks and must remain no greater than max_marks.
+
+
+36. Historical results use the versioned JSON contract in `src/features/omr/historicalResults.ts` as the canonical source of truth. Do not add a new primary PDF/OCR import path.
+37. Keep the result schema portable: never export user IDs, authentication data, local sync state, or private storage paths.
+38. Validate the complete JSON batch before writing. Reject unsupported schema versions and malformed records; skip duplicate result IDs and never silently overwrite an existing result.
+39. Save imported historical results to IndexedDB before attempting Supabase backup. Cloud failures must leave the local record intact and marked pending.
+40. Store the canonical detailed payload in the existing owner-scoped `omr_imported_results.result_data` JSONB column. Keep summary columns for efficient history queries; do not upload duplicate JSON/PDF files to Supabase Storage.
+41. Historical result records must preserve all four subject metrics (correct, wrong, skipped, marks, accuracy, starred, review) and 180 question records (selected answer, correct answer, status, marks awarded, starred, review) wherever the source provides them.
+42. Unknown historical facts must remain null and display as Unavailable. Never fabricate answer selections, answer keys, dates, marks, starred or review flags.
+43. IndexedDB upgrades must be additive. Version 3 adds the historical-results store without deleting or rewriting existing attempts or pending-sync records.
+44. Legacy summary-only historical rows remain readable as summary_only; do not synthesize question-level data for them.
+45. JSON import/export must round-trip the same schema version and result IDs. Test duplicate handling, invalid schema, malformed question arrays, and export privacy.
