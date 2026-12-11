@@ -105,6 +105,7 @@ export function JsonHistoricalResults({ userId }: { userId: string }) {
         }
       }
       setPending(null);
+      window.dispatchEvent(new Event("historical-results-updated"));
       setMessage(`Imported ${saved} result(s) locally. ${backedUp} backed up to Supabase; ${saved - backedUp} remain local and can be retried.`);
       await refresh();
     } catch (reason) {
@@ -152,23 +153,6 @@ export function JsonHistoricalResults({ userId }: { userId: string }) {
       <div className="historical-json-actions"><button className="secondary" type="button" onClick={() => setPending(null)}>Cancel</button><button type="button" onClick={() => void confirmImport()} disabled={busy || !pending.results.length}>{busy ? "Importing…" : `Confirm import ${pending.results.length} result(s)`}</button></div>
     </div>}
     {duplicates.length > 0 && <p className="historical-json-note">{duplicates.length} duplicate result ID(s) detected and skipped.</p>}
-    <div className="historical-json-list-head"><h3>Saved result records ({results.length})</h3>{cloudEnabled && results.some(row => row.syncStatus === "pending") && <button className="secondary" type="button" onClick={() => void retryPending()} disabled={busy}>{busy ? "Syncing…" : "Retry pending backups"}</button>}</div>
-    {loading ? <p className="muted">Loading historical results…</p> : results.length === 0
-      ? <p className="muted">No historical JSON results yet. Download the 8-result template, fill it with verified MS1–MS8 values, then import it.</p>
-      : results.map(result => <article className="historical-json-card" key={result.resultId}>
-        <div className="historical-json-card-head">
-          <div><strong>{result.test.name}</strong><small>{result.test.date ?? "Date unavailable"} · {result.dataCompleteness.replace("_", " ")} data</small></div>
-          <div className="historical-json-score"><b>{result.summary.marks}</b><span>/ {result.test.maxMarks}</span></div>
-        </div>
-        <div className="historical-json-meta"><span>{numberOrDash(result.summary.correct)} correct</span><span>{numberOrDash(result.summary.wrong)} wrong</span><span>{numberOrDash(result.summary.skipped)} skipped</span><span>{result.summary.accuracy === null ? "Accuracy unavailable" : `${result.summary.accuracy.toFixed(2)}% accuracy`}</span><span>{result.syncStatus === "synced" ? "Cloud backed up" : "Saved locally · backup pending"}</span></div>
-        <div className="historical-json-actions"><button className="secondary" type="button" onClick={() => setExpandedId(expandedId === result.resultId ? null : result.resultId)}>{expandedId === result.resultId ? "Hide report" : "Open detailed report"}</button><button className="secondary" type="button" onClick={() => exportOne(result)}>Download JSON</button><button className="secondary" type="button" onClick={() => { setExpandedId(result.resultId); window.setTimeout(() => window.print(), 100); }}>Print / Save PDF</button></div>
-        {expandedId === result.resultId && <div className="historical-json-report">
-          <h3>{result.test.name} — Detailed Result</h3>
-          <p>{result.test.date ?? "Exam date unavailable"} · {result.summary.marks} / {result.test.maxMarks}</p>
-          <div className="historical-json-subjects">{SUBJECT_KEYS.map(key => { const s = result.subjects[key]; return <section key={key}><h4>{SUBJECT_LABELS[key]}</h4><dl>{(["correct","wrong","skipped","marks","maxMarks","accuracy","starred","review"] as const).map(field => <div key={field}><dt>{field === "starred" ? "Starred" : field === "review" ? "Review" : field}</dt><dd>{s[field] === null ? "Unavailable" : field === "accuracy" ? `${s[field]}%` : s[field]}</dd></div>)}</dl></section>; })}</div>
-          <h4>Question-wise analysis</h4><div className="historical-json-table-wrap"><table><thead><tr><th>Q</th><th>Subject</th><th>Selected</th><th>Correct</th><th>Status</th><th>Marks</th><th>Star</th><th>Review</th></tr></thead><tbody>{result.questions.map(q => <tr key={q.number}><td>{q.number}</td><td>{SUBJECT_LABELS[q.subject]}</td><td>{q.selectedAnswer ?? "Unavailable"}</td><td>{q.correctAnswer ?? "Unavailable"}</td><td>{q.status}</td><td>{q.marksAwarded ?? "Unavailable"}</td><td>{q.starred === null ? "Unavailable" : q.starred ? "Yes" : "No"}</td><td>{q.review === null ? "Unavailable" : q.review ? "Yes" : "No"}</td></tr>)}</tbody></table></div>
-        </div>}
-      </article>)}
     <span className="sr-only">{fullCount} complete question-level reports available.</span>
   </section>;
 }
