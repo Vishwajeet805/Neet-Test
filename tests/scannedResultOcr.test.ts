@@ -1,0 +1,72 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("../src/features/omr/pdf", () => ({
+  extractTextFromPdf: vi.fn(),
+  extractTextFromPdfWithOcr: vi.fn(),
+}));
+
+import { extractTextFromPdf, extractTextFromPdfWithOcr } from "../src/features/omr/pdf";
+import { parseHistoricalResultPdf } from "../src/features/omr/legacyResultParser";
+
+const textExtractor = vi.mocked(extractTextFromPdf);
+const ocrExtractor = vi.mocked(extractTextFromPdfWithOcr);
+
+describe("parseHistoricalResultPdf", () => {
+  beforeEach(() => vi.resetAllMocks());
+
+  it("keeps selectable-text parsing as the fast path and does not start OCR", async () => {
+    textExtractor.mockResolvedValue(`Test Name: Full Mock
+Date: 10 December 2026
+Marks Obtained: 540 / 720
+Correct: 140
+Wrong: 20
+Skipped: 20`);
+
+    const result = await parseHistoricalResultPdf(new File(["pdf"], "text-result.pdf", { type: "application/pdf" }));
+
+    expect(result.method).toBe("text");
+    expect(result.confidence).toBeNull();
+    expect(result.draft.score).toBe(540);
+    expect(result.draft.correct).toBe(140);
+    expect(ocrExtractor).not.toHaveBeenCalled();
+  });
+
+  it("falls back to OCR for scanned PDFs and parses the recognized result summary", async () => {
+    textExtractor.mockResolvedValue("");
+    ocrExtractor.mockResolvedValue({
+      text: `Test Name: Scanned Mock
+Date: 10 December 2026
+Marks Obtained: -12 / 720
+Correct: 30
+Wrong: 50
+Skipped: 100
+Accuracy: 37.5`,
+      confidence: 88,
+    });
+    const onProgress = vi.fn();
+
+    const result = await parseHistoricalResultPdf(
+      new File(["scanned-pdf"], "scanned-result.pdf", { type: "application/pdf" }),
+      onProgress,
+    );
+
+    expect(result.method).toBe("ocr");
+    expect(result.confidence).toBe(88);
+    expect(result.draft.testName).toBe("Scanned Mock");
+    expect(result.draft.examDate).toBe("2026-12-10");
+    expect(result.draft.score).toBe(-12);
+    expect(result.draft.maxMarks).toBe(720);
+    expect(result.draft.correct).toBe(30);
+    expect(ocrExtractor).toHaveBeenCalledOnce();
+    expect(ocrExtractor).toHaveBeenCalledWith(expect.any(File), onProgress);
+  });
+
+  it("surfaces OCR failures instead of creating a guessed result", async () => {
+    textExtractor.mockResolvedValue("");
+    ocrExtractor.mockRejectedValue(new Error("OCR could not recognize readable text in this PDF."));
+
+    await expect(parseHistoricalResultPdf(
+      new File(["unreadable"], "unreadable.pdf", { type: "application/pdf" }),
+    )).rejects.toThrow("OCR could not recognize readable text");
+  });
+});
