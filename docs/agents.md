@@ -1,6 +1,6 @@
 # Agent & Contributor Rules
 
-> Mandatory for AI agents and contributors. Last updated: 2026-12-11.
+> Mandatory for AI agents and contributors. Last updated: 2026-12-12.
 
 1. Read README.md, roadmap.md, docs/specification.md, this file, and relevant legacy code before changes.
 2. Preserve the physical-paper + digital OMR product model; students upload their own answer-key PDF per attempt.
@@ -46,3 +46,4 @@
 32. Historical result imports must preserve negative scores and date-only calendar values. Avoid converting date-only strings through UTC timestamps; test India timezone cases.
 33. Keep SPA deep-link refresh support configured for the production hosting provider and verify direct refresh on nested routes.
 34. Ensure account sign-out remains reachable at mobile breakpoints.
+35. Keep database CHECK constraints aligned with frontend validation and parser semantics; historical result scores may be negative down to -max_marks and must remain no greater than max_marks.

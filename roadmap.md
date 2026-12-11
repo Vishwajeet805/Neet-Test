@@ -1,6 +1,6 @@
 # NEET Practice Platform — Roadmap
 
-> Living delivery plan. Last updated: 2026-12-11 (Phase 6 secure admin foundation).
+> Living delivery plan. Last updated: 2026-12-12 (historical score constraint hardening).
 
 ## Product goal
 
@@ -86,7 +86,7 @@ Do not mark cloud persistence production-ready until two-user RLS isolation, off
 - [x] Store imported historical summaries separately from live OMR attempts so incomplete historical data cannot masquerade as 180 question-level responses.
 - [x] Add an owner-scoped Supabase table and account history view for imported summaries.
 - [ ] Validate parser against multiple historical PDF variants and verify all fields before relying on automatic extraction.
-- [ ] Apply the imported-results migration after review/merge and verify owner isolation with two student accounts.
+- [x] Apply and verify the imported-results migration in production; confirmed the table, owner-scoped RLS and authenticated grants.
 - [ ] Verify print-to-PDF filename behaviour in Chrome and Edge.
 
 ## Critical correctness and release hardening — December 2026
@@ -97,5 +97,14 @@ Do not mark cloud persistence production-ready until two-user RLS isolation, off
 - [x] Keep the sign-out action visible in the mobile navigation.
 - [x] Preserve negative imported scores and parse month-name dates as calendar dates without UTC day shifts.
 - [x] Add regression tests for answer-key headings, negative scores, and month-name dates.
-- [ ] Verify all five fixes in the Vercel preview and production browser flows before release.
-- [ ] Validate answer-key extraction against the real MS1 PDF and additional answer-key layouts; uncertain/unrecognized lines must remain blank for manual review.
+- [x] User verified the critical fixes in the preview before merging PR #8.
+- [x] User confirmed the critical-fix preview flows were working before merging PR #8.
+- [ ] Continue validating answer-key extraction against additional answer-key layouts; uncertain/unrecognized lines must remain blank for manual review.
+
+
+## Phase 8 — Historical import integrity hardening
+
+- [x] Verify the historical-results table migration is already applied in production and inspect its RLS/grants.
+- [ ] Align the database score constraint with the importer’s supported negative score range (`-max_marks` through `+max_marks`).
+- [ ] Verify a negative historical score can be inserted and read back by its owner, while a second student cannot read it.
+- [ ] Keep subject-level imported marks editable across the valid negative-to-positive range.

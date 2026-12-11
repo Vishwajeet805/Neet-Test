@@ -1,6 +1,6 @@
 # Product Specification — NEET OMR Practice
 
-> Last updated: 2026-12-11 (Secure admin dashboard foundation).
+> Last updated: 2026-12-12 (historical import score constraint hardening).
 
 ## 1. Product scope
 
@@ -82,7 +82,7 @@ New OMR attempts require a student-entered test name (1–100 characters) before
 
 Historical result PDFs are parsed in the browser using the existing PDF.js text extraction dependency. The PDF is not uploaded or retained. The import screen presents extracted values for manual correction and confirmation before account storage. If no selectable text is present, the importer explains that this version does not OCR scanned PDFs. Imported records contain only the summary fields explicitly available in the report; they do not invent per-question responses or answer-key data.
 
-Imported summaries are stored separately in public.omr_imported_results, protected by forced RLS and owner-scoped SELECT/INSERT/DELETE policies. They appear in account history under a distinct Historical results section and are not treated as live OMR attempts for restore, compare, or question-level analytics. Only authenticated users receive the minimum table grants; anon and PUBLIC remain denied. The original PDF is discarded after parsing.
+Imported summaries are stored separately in public.omr_imported_results, protected by forced RLS and owner-scoped SELECT/INSERT/DELETE policies. They appear in account history under a distinct Historical results section and are not treated as live OMR attempts for restore, compare, or question-level analytics. Only authenticated users receive the minimum table grants; anon and PUBLIC remain denied. The original PDF is discarded after parsing. Scores must be within the inclusive range -max_marks through +max_marks; the database constraint must match the import form validation so negative totals are persisted rather than rejected.
 
 ## 9. Correctness and submission invariants
 
