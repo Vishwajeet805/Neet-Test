@@ -1,9 +1,10 @@
 import type { LocalAttempt } from "../types";
 
 const DATABASE_NAME = "neet-practice-local";
-const DATABASE_VERSION = 2;
+const DATABASE_VERSION = 3;
 const STORE_NAME = "attempts";
 const PENDING_SYNC_STORE = "pending-sync";
+const HISTORICAL_RESULTS_STORE = "historical-results";
 let databasePromise: Promise<IDBDatabase> | null = null;
 let writeQueue: Promise<void> = Promise.resolve();
 
@@ -20,6 +21,10 @@ function openDatabase(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains(STORE_NAME)) {
         const store = db.createObjectStore(STORE_NAME, { keyPath: "id" });
         store.createIndex("userId", "userId", { unique: false });
+      }
+      if (!db.objectStoreNames.contains(HISTORICAL_RESULTS_STORE)) {
+        const historical = db.createObjectStore(HISTORICAL_RESULTS_STORE, { keyPath: "resultId" });
+        historical.createIndex("userId", "userId", { unique: false });
       }
       if (!db.objectStoreNames.contains(PENDING_SYNC_STORE)) {
         const pending = db.createObjectStore(PENDING_SYNC_STORE, { keyPath: "id" });
@@ -130,4 +135,45 @@ export async function markAttemptSynced(attemptId: string, syncedUpdatedAt: numb
 export async function requestPersistentStorage(): Promise<boolean> {
   if (typeof navigator === "undefined" || !navigator.storage?.persist) return false;
   return navigator.storage.persist();
+}
+
+
+/** Save historical result JSON locally before attempting any cloud backup. */
+export async function saveHistoricalResultLocal(result: {
+  resultId: string; userId: string; importedAt: number; syncStatus: "pending" | "synced";
+  [key: string]: unknown;
+}): Promise<void> {
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(HISTORICAL_RESULTS_STORE, "readwrite");
+    transaction.objectStore(HISTORICAL_RESULTS_STORE).put(result);
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => reject(transaction.error ?? new Error("Could not save the historical result locally."));
+    transaction.onabort = () => reject(transaction.error ?? new Error("Historical result local save was interrupted."));
+  });
+}
+
+export async function getAllHistoricalResults(userId: string): Promise<Array<Record<string, unknown>>> {
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const request = db.transaction(HISTORICAL_RESULTS_STORE, "readonly")
+      .objectStore(HISTORICAL_RESULTS_STORE).index("userId").getAll(IDBKeyRange.only(userId));
+    request.onsuccess = () => resolve((request.result as Array<Record<string, unknown>>)
+      .sort((a, b) => Number(b.importedAt) - Number(a.importedAt)));
+    request.onerror = () => reject(request.error ?? new Error("Could not load local historical results."));
+  });
+}
+
+export async function deleteHistoricalResultLocal(userId: string, resultId: string): Promise<void> {
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(HISTORICAL_RESULTS_STORE, "readwrite");
+    const store = transaction.objectStore(HISTORICAL_RESULTS_STORE);
+    const request = store.get(resultId);
+    request.onsuccess = () => {
+      if (request.result?.userId === userId) store.delete(resultId);
+    };
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => reject(transaction.error ?? new Error("Could not delete the local historical result."));
+  });
 }
