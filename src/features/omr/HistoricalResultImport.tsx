@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { ImportedResult, ImportedResultDraft } from "./legacyResultParser";
 import { parseHistoricalResultPdf } from "./legacyResultParser";
+import type { PdfOcrProgress } from "./pdf";
 import { listCloudImportedResults, saveImportedResultToCloud } from "./persistence/cloudSync";
 import "./legacy-import.css";
 
@@ -11,6 +12,7 @@ export function HistoricalResultImport({ userId }: { userId: string }) {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [ocrProgress, setOcrProgress] = useState<PdfOcrProgress | null>(null);
 
   const refresh = async () => {
     try { setRows(await listCloudImportedResults(userId)); }
@@ -22,11 +24,20 @@ export function HistoricalResultImport({ userId }: { userId: string }) {
     if (!file) return;
     setBusy(true); setError(""); setMessage("");
     try {
-      setDraft(await parseHistoricalResultPdf(file));
-      setMessage("PDF text extracted. Verify every value below before importing; uncertain fields can be corrected manually.");
+      setOcrProgress(null);
+      const result = await parseHistoricalResultPdf(file, setOcrProgress);
+      setDraft(result.draft);
+      if (result.method === "ocr") {
+        const confidence = Math.round(result.confidence ?? 0);
+        setMessage(confidence < 70
+          ? `OCR finished with low confidence (${confidence}%). Carefully verify every field; incorrect values must be corrected before importing.`
+          : `Scanned PDF OCR completed (${confidence}% average confidence). Verify every value below before importing.`);
+      } else {
+        setMessage("PDF text extracted. Verify every value below before importing; uncertain fields can be corrected manually.");
+      }
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not read this result PDF.");
-    } finally { setBusy(false); }
+    } finally { setBusy(false); setOcrProgress(null); }
   };
 
   const update = <K extends keyof ImportedResultDraft,>(key: K, value: ImportedResultDraft[K]) => {
@@ -61,9 +72,15 @@ export function HistoricalResultImport({ userId }: { userId: string }) {
 
   return <section className="legacy-import">
     <div className="legacy-import-head"><div><h2>Historical results</h2><p>Import previous result PDFs into this account. Imported summaries stay separate from live OMR attempts.</p></div>
-      <label className="legacy-import-file">{busy ? "Reading PDF…" : "Import result PDF"}<input type="file" accept="application/pdf,.pdf" disabled={busy || saving} onChange={event => { void parseFile(event.target.files?.[0]); event.currentTarget.value = ""; }}/></label>
+      <label className="legacy-import-file">{busy ? "Processing PDF…" : "Import result PDF"}<input type="file" accept="application/pdf,.pdf" disabled={busy || saving} onChange={event => { void parseFile(event.target.files?.[0]); event.currentTarget.value = ""; }}/></label>
     </div>
     {message && <p className="legacy-import-message" role="status">{message}</p>}
+    {ocrProgress && <div className="legacy-import-message" role="status" aria-live="polite">
+      <strong>Scanned PDF OCR: page {ocrProgress.page} of {ocrProgress.totalPages}</strong>
+      <p>{ocrProgress.stage}</p>
+      <progress max="100" value={Math.round(ocrProgress.progress * 100)} />
+      <small>OCR runs in this browser. The PDF itself is not uploaded.</small>
+    </div>}
     {error && <p className="legacy-import-error" role="alert">{error}</p>}
     {draft && <div className="legacy-import-preview">
       <h3>Review before importing</h3>
