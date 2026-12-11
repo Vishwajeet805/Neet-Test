@@ -6,7 +6,7 @@ import { getPendingSyncAttempts } from "./persistence/attemptDb";
 import { flushPendingSyncQueue } from "./persistence/syncQueue";
 import { isCloudSyncConfigured } from "./persistence/cloudSync";
 import "./records.css";
-import { HistoricalResultImport } from "./HistoricalResultImport";
+import { JsonHistoricalResults } from "./JsonHistoricalResults";
 
 function useStudentAttempts(userId: string) {
   const [attempts, setAttempts] = useState<LocalAttempt[]>([]);
@@ -111,7 +111,7 @@ export function StudentHistory({ userId }: { userId: string }) {
   return <div className="wrap records-page">
     <p className="eyebrow">YOUR PRACTICE RECORDS</p><h1>Test history</h1>
     <p className="muted">Attempts from this device and your private Supabase account backup.</p>
-    <HistoricalResultImport userId={userId} />
+    <JsonHistoricalResults userId={userId} />
     <section className="backup-status" aria-live="polite">
       <div className="backup-status-copy">
         <strong>{!cloudConfigured ? "Cloud backup not configured" : pendingCount > 0 ? `${pendingCount} backup(s) waiting to sync` : "Cloud backup up to date"}</strong>
