@@ -1,6 +1,6 @@
 # Product Specification — NEET OMR Practice
 
-> Last updated: 2026-12-12 (historical import score constraint hardening).
+> Last updated: 2026-12-12 (scanned historical result OCR).
 
 ## 1. Product scope
 
@@ -93,3 +93,16 @@ Imported summaries are stored separately in public.omr_imported_results, protect
 - Mobile navigation must expose the account sign-out action.
 
 These invariants are regression-tested. Production release still requires browser verification of all affected flows and validation against real PDF layouts.
+
+
+## 10. Scanned historical PDF OCR
+
+Historical import keeps selectable-text extraction as the primary path. If PDF.js returns no meaningful text, the browser renders each PDF page to a canvas and runs OCR using a pinned Tesseract.js browser worker with the English language model. OCR is a fallback only; it does not replace the existing text parser.
+
+- PDF page rendering and recognition run in the user's browser. The source PDF is not uploaded to an OCR service, saved to Storage, or retained after parsing.
+- The app fetches the pinned OCR JavaScript/WASM worker and English language data from public CDNs on first use; the browser may cache language data for later imports. An internet connection is required for the first OCR load.
+- Files remain subject to the 20 MB PDF limit. OCR is limited to 8 pages per import to control browser memory and processing time. Larger reports must be split into smaller PDFs.
+- The UI reports page/stage progress and average OCR confidence. Confidence below 70% is explicitly flagged for careful review; confidence is guidance, not proof of correctness.
+- OCR output is parsed using the same conservative summary parser as selectable text. Missing or uncertain fields are not fabricated; the student must review and correct the editable preview before confirming the import.
+- OCR failure or unreadable scans stop the import and do not create a database record. Handwriting is not supported by the initial printed-text OCR model.
+- Initial OCR language is English. Additional language models require measured evidence from real result layouts because they increase download size and may alter recognition quality.
