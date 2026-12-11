@@ -138,7 +138,9 @@ export async function parseHistoricalResultPdf(
 
   const ocr = await extractTextFromPdfWithOcr(file, onOcrProgress);
   return {
-    draft: parseHistoricalResultText(ocr.text, file.name),
+    // The generated NEET Answer Checker report has a visual card layout.
+    // OCR performs a region-aware first-page pass for that known layout.
+    draft: parseHistoricalResultText(ocr.reportText || ocr.text, file.name),
     method: "ocr",
     confidence: ocr.confidence,
   };
