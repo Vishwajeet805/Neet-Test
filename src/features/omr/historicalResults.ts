@@ -136,7 +136,7 @@ export function parseHistoricalResultsJson(text: string): HistoricalResultsExpor
     return rowErrors;
   });
   if (errors.length) throw new Error(errors.slice(0, 12).join("\n"));
-  return parsed as HistoricalResultsExport;
+  return parsed as unknown as HistoricalResultsExport;
 }
 export function exportHistoricalResults(results: HistoricalResult[]): HistoricalResultsExport {
   return {
