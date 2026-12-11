@@ -81,7 +81,7 @@ function valueBelow(words: OcrWord[], label: RegExp, percent = false): string | 
 function parseReportSummary(words: OcrWord[]) {
   const correct=valueBelow(words,/^CORRECT$/i), wrong=valueBelow(words,/^WRONG$/i), skipped=valueBelow(words,/^SKIPPED$/i);
   const accuracy=valueBelow(words,/^ACCURACY$/i,true);
-  const marksAnchor=words.find(word => /^MARKS$/i.test(word.text.trim()) && word.bbox.x0>1200);
+  const marksAnchor=words.filter(word => /^MARKS$/i.test(word.text.trim())).sort((a,b)=>b.bbox.x0-a.bbox.x0)[0];
   let scoreParts:string[]=[];
   if(marksAnchor) {
     const y=marksAnchor.bbox.y0, center=(marksAnchor.bbox.x0+marksAnchor.bbox.x1)/2;
