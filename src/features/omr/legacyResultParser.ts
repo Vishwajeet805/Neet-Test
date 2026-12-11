@@ -1,4 +1,4 @@
-import { extractTextFromPdf } from "./pdf";
+import { extractTextFromPdf, extractTextFromPdfWithOcr, type PdfOcrProgress } from "./pdf";
 
 export interface ImportedSubjectSummary {
   name: string;
@@ -121,10 +121,25 @@ export function parseHistoricalResultText(text: string, sourceFileName: string):
   };
 }
 
-export async function parseHistoricalResultPdf(file: File): Promise<ImportedResultDraft> {
-  const text = await extractTextFromPdf(file);
-  if (!text.trim()) {
-    throw new Error("No selectable text was found in this PDF. This importer currently supports text-based result PDFs; scanned PDFs need a separate OCR flow.");
+export interface HistoricalPdfParseResult {
+  draft: ImportedResultDraft;
+  method: "text" | "ocr";
+  confidence: number | null;
+}
+
+export async function parseHistoricalResultPdf(
+  file: File,
+  onOcrProgress?: (progress: PdfOcrProgress) => void,
+): Promise<HistoricalPdfParseResult> {
+  const selectableText = await extractTextFromPdf(file);
+  if (selectableText.trim()) {
+    return { draft: parseHistoricalResultText(selectableText, file.name), method: "text", confidence: null };
   }
-  return parseHistoricalResultText(text, file.name);
+
+  const ocr = await extractTextFromPdfWithOcr(file, onOcrProgress);
+  return {
+    draft: parseHistoricalResultText(ocr.text, file.name),
+    method: "ocr",
+    confidence: ocr.confidence,
+  };
 }
