@@ -139,10 +139,9 @@ export async function requestPersistentStorage(): Promise<boolean> {
 
 
 /** Save historical result JSON locally before attempting any cloud backup. */
-export async function saveHistoricalResultLocal(result: {
+export async function saveHistoricalResultLocal<T extends {
   resultId: string; userId: string; importedAt: number; syncStatus: "pending" | "synced";
-  [key: string]: unknown;
-}): Promise<void> {
+}>(result: T): Promise<void> {
   const db = await openDatabase();
   return new Promise((resolve, reject) => {
     const transaction = db.transaction(HISTORICAL_RESULTS_STORE, "readwrite");
