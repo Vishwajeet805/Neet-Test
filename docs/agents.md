@@ -40,3 +40,9 @@
 27. Present extracted historical values for user review and correction before saving. Validate score/max marks and preserve unknown values as null rather than guessing.
 28. Imported result rows must have owner-scoped RLS, explicit minimum authenticated table grants, and no anon/PUBLIC access. Verify the signed-in owner before every import read/write.
 29. Update roadmap.md, docs/specification.md and docs/agents.md in the same PR for feature changes.
+
+30. Answer-key parsing must reject headings and prose; only complete structured question/option rows are eligible. Add regression tests for heading numbers and missing/duplicate question entries.
+31. Once an OMR attempt is submitted or its timer is paused/expired, response options must not accept changes. Enforce this in event handlers/state transitions as well as disabled UI controls; never provide a route back to editable submitted responses.
+32. Historical result imports must preserve negative scores and date-only calendar values. Avoid converting date-only strings through UTC timestamps; test India timezone cases.
+33. Keep SPA deep-link refresh support configured for the production hosting provider and verify direct refresh on nested routes.
+34. Ensure account sign-out remains reachable at mobile breakpoints.

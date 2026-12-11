@@ -83,3 +83,13 @@ New OMR attempts require a student-entered test name (1–100 characters) before
 Historical result PDFs are parsed in the browser using the existing PDF.js text extraction dependency. The PDF is not uploaded or retained. The import screen presents extracted values for manual correction and confirmation before account storage. If no selectable text is present, the importer explains that this version does not OCR scanned PDFs. Imported records contain only the summary fields explicitly available in the report; they do not invent per-question responses or answer-key data.
 
 Imported summaries are stored separately in public.omr_imported_results, protected by forced RLS and owner-scoped SELECT/INSERT/DELETE policies. They appear in account history under a distinct Historical results section and are not treated as live OMR attempts for restore, compare, or question-level analytics. Only authenticated users receive the minimum table grants; anon and PUBLIC remain denied. The original PDF is discarded after parsing.
+
+## 9. Correctness and submission invariants
+
+- Answer-key PDF extraction accepts only structured question/option pairs from otherwise answer-only lines. Headings, prose, page labels, and unrelated numbers must not be interpreted as answers. Unrecognized entries remain blank and are shown for manual review; automatic extraction must never silently invent a key.
+- OMR responses may be edited only while an attempt is in the answering stage, the timer is running, and the deadline has not passed. Pausing disables response controls. Submitting transitions the attempt to key review and permanently locks the submitted response array; there is no navigation back to editable OMR for that attempt.
+- Historical score imports support negative totals within the allowed range and preserve the sign. Calendar dates are stored as YYYY-MM-DD date-only values; do not convert date-only values through UTC serialization or timezone-shifting display logic.
+- Vercel must rewrite SPA paths to index.html so refreshing /history, /history/:attemptId, /performance, and other client-side routes loads the application.
+- Mobile navigation must expose the account sign-out action.
+
+These invariants are regression-tested. Production release still requires browser verification of all affected flows and validation against real PDF layouts.

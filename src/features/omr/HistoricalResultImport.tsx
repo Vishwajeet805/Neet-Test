@@ -39,8 +39,8 @@ export function HistoricalResultImport({ userId }: { userId: string }) {
   const save = async () => {
     if (!draft) return;
     if (!draft.testName.trim() || draft.testName.length > 100) { setError("Enter a test name of 1–100 characters."); return; }
-    if (!Number.isFinite(draft.score) || !Number.isFinite(draft.maxMarks) || draft.maxMarks <= 0 || draft.score < 0 || draft.score > draft.maxMarks) {
-      setError("Enter a valid score between 0 and the maximum marks."); return;
+    if (!Number.isFinite(draft.score) || !Number.isFinite(draft.maxMarks) || draft.maxMarks <= 0 || draft.score < -draft.maxMarks || draft.score > draft.maxMarks) {
+      setError("Enter a valid score between negative maximum marks and the maximum marks."); return;
     }
     setSaving(true); setError(""); setMessage("");
     try {
@@ -71,7 +71,7 @@ export function HistoricalResultImport({ userId }: { userId: string }) {
       <div className="legacy-import-fields">
         <label>Test name<input value={draft.testName} maxLength={100} onChange={event => update("testName", event.target.value)}/></label>
         <label>Exam date<input type="date" value={draft.examDate ?? ""} onChange={event => update("examDate", event.target.value || null)}/></label>
-        <label>Score<input type="number" step="0.25" value={draft.score} onChange={event => update("score", Number(event.target.value))}/></label>
+        <label>Score<input type="number" min={-draft.maxMarks} max={draft.maxMarks} step="0.25" value={draft.score} onChange={event => update("score", Number(event.target.value))}/></label>
         <label>Maximum marks<input type="number" step="0.25" value={draft.maxMarks} onChange={event => update("maxMarks", Number(event.target.value))}/></label>
         <label>Correct<input type="number" min="0" value={draft.correct ?? ""} onChange={event => update("correct", event.target.value === "" ? null : Number(event.target.value))}/></label>
         <label>Wrong<input type="number" min="0" value={draft.wrong ?? ""} onChange={event => update("wrong", event.target.value === "" ? null : Number(event.target.value))}/></label>

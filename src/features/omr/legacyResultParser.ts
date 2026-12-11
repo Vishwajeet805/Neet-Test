@@ -32,7 +32,8 @@ function labelledValue(text: string, label: RegExp): string | null {
   for (let index = 0; index < lines.length; index += 1) {
     const match = lines[index].match(label);
     if (!match) continue;
-    const inline = (match[1] ?? "").replace(/^[:：\s-]+/, "").trim();
+    // Strip only a label separator. A leading minus belongs to the numeric value.
+    const inline = (match[1] ?? "").replace(/^[:：\s]+/, "").trim();
     if (inline) return inline;
     return lines[index + 1] ?? null;
   }
@@ -49,13 +50,31 @@ function numberFor(text: string, labels: string): number | null {
 function parseDate(text: string): string | null {
   const value = labelledValue(text, /(?:date\s*(?:&|and)?\s*time|test\s*date|date)\s*[:：-]?\s*(.*)/i);
   if (!value) return null;
-  const match = value.match(/(\d{1,2})[/-](\d{1,2})[/-](\d{4})(?:[, ]+([0-2]?\d):([0-5]\d))?/);
-  if (!match) {
-    const parsed = new Date(value);
-    return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString().slice(0, 10);
+
+  const numeric = value.match(/(\d{1,2})[/-](\d{1,2})[/-](\d{4})/);
+  if (numeric) {
+    const [, day, month, year] = numeric;
+    return `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
   }
-  const [, day, month, year] = match;
-  return `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
+
+  const months = "january february march april may june july august september october november december".split(" ");
+  const monthAlternation = months.join("|");
+  const dayFirst = value.match(new RegExp(`(\\d{1,2})\\s+(${monthAlternation})(?:,?\\s+(\\d{4}))?`, "i"));
+  const monthFirst = value.match(new RegExp(`(${monthAlternation})\\s+(\\d{1,2})(?:,?\\s+(\\d{4}))?`, "i"));
+  if (dayFirst || monthFirst) {
+    const match = dayFirst ?? monthFirst!;
+    const day = Number(dayFirst ? match[1] : match[2]);
+    const monthName = (dayFirst ? match[2] : match[1]).toLowerCase();
+    const year = Number(match[3] ?? new Date().getFullYear());
+    const month = months.indexOf(monthName) + 1;
+    if (month < 1 || day < 1 || day > new Date(year, month, 0).getDate()) return null;
+    return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  }
+
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return null;
+  // Use local calendar fields rather than UTC serialization to avoid a one-day shift.
+  return `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, "0")}-${String(parsed.getDate()).padStart(2, "0")}`;
 }
 
 function parseSubjectRows(text: string): ImportedSubjectSummary[] {
