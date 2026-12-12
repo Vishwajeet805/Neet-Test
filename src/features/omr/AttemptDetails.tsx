@@ -27,7 +27,7 @@ export function AttemptDetails({ userId }: { userId: string }) {
       if (!active) return;
       const found = result.attempts.find(row => row.id === attemptId && row.userId === userId) ?? null;
       setAttempt(found);
-      setDraft(Object.fromEntries(Object.entries(found?.mistakeAnalysis ?? {}).map(([key, value]) => [key, { ...emptyMistakeAnalysis(), ...value }])));
+      setDraft(Object.entries(found?.mistakeAnalysis ?? {}).reduce<Record<number, MistakeAnalysisDraft>>((acc, [key, value]) => { acc[Number(key)] = { ...emptyMistakeAnalysis(), ...value, reason: (MISTAKE_REASONS.some(option => option.value === value.reason) ? value.reason : "") as MistakeAnalysisDraft["reason"] }; return acc; }, {}));
       setError(result.cloudError ?? "");
     }).catch(reason => {
       if (active) setError(reason instanceof Error ? reason.message : "Could not load this attempt.");
