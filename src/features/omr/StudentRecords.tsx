@@ -161,6 +161,7 @@ type PerformanceTest = {
 
 function hasHistoricalScoreData(result: HistoricalResult): boolean {
   const summary = result.summary;
+  if (result.dataCompleteness === "summary_only" || summary.marks !== 0) return true;
   if ([summary.correct, summary.wrong, summary.skipped, summary.attempted, summary.accuracy].some(value => value !== null)) return true;
   return SUBJECT_KEYS.some(key => {
     const subject = result.subjects[key];
@@ -223,7 +224,7 @@ export function StudentPerformance({ userId }: { userId: string }) {
         const key = SUBJECT_KEYS.find(item => SUBJECT_LABELS[item] === subject.name);
         if (key) subjects[key] = {
           correct: subject.correct, wrong: subject.wrong, skipped: subject.skipped,
-          marks: subject.marks, maxMarks: 180, accuracy: subject.accuracy, starred: null, review: null,
+          marks: subject.marks, maxMarks: subject.maxMarks, accuracy: subject.accuracy, starred: subject.starred, review: subject.review,
         };
       });
       return [{
