@@ -128,3 +128,16 @@ These invariants are regression-tested. Production release still requires browse
 ### Detailed report
 
 Opening a historical result displays the overall summary, all four subject summaries (including starred/review counts), and the 180-question table. Each question preserves selected answer, correct answer, status, awarded marks, starred and review values when present. Null values are explicitly displayed as unavailable. Individual and complete-history JSON exports use the same versioned schema; print-to-PDF renders the displayed report from that JSON-backed data.
+
+
+## 11. Combined overall performance
+
+The Performance view aggregates evaluated live OMR attempts from \`public.omr_attempts\` and imported historical results from \`public.omr_imported_results\` plus the local IndexedDB historical-results store. The two persistence models remain separate; aggregation occurs only in the client view and must never create duplicate attempt rows.
+
+Students can filter the overview to All tests, Imported results, or New OMR tests. Summary metrics include evaluated test count, average score, best score and average available accuracy. A chronological score trend normalizes each test against its own maximum marks. The included-tests list identifies each record's source.
+
+Subject-wise aggregation covers Physics, Chemistry, Botany and Zoology. It displays marks/max marks, correct, wrong, skipped, accuracy, starred and review totals only when those fields are available. When correct and wrong counts exist, accuracy is pooled from those counts; otherwise available per-test accuracy values are averaged. Missing values remain unavailable rather than being converted to zero.
+
+An imported starter template with no verified summary or subject score evidence is excluded from score totals, even if its schema contains a placeholder numeric marks field. Summary-only historical records contribute only known summary/subject metrics. Partial records contribute only populated fields. No question-level performance is inferred from missing question data. Live OMR analytics continue to include only attempts whose stage is result and whose result payload exists.
+
+Historical results are loaded from local IndexedDB first and refreshed from the authenticated owner's cloud query when configured. A cloud read failure leaves locally available records visible and displays a warning. The view refreshes after a successful historical import event. Source filtering applies consistently to all summary cards, charts, subject metrics and included-test rows.

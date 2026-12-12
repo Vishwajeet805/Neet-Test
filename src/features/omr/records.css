@@ -9,3 +9,44 @@
 .historical-source-label{display:block;margin-top:5px;color:#7d8798;font-size:.7rem}
 .attempt-pill.imported{background:#edf2f8;color:#405775}
 .historical-attempt-card .attempt-card-actions button.secondary{border:1px solid #e1e7ef;background:#f4f6f9;color:#34445e;border-radius:8px;padding:8px 11px;font:600 .72rem inherit;cursor:pointer}
+
+
+/* Combined live + imported overall performance dashboard. */
+.performance-filter{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:20px 0}
+.performance-filter label{font-size:.78rem;color:#657187;font-weight:700}
+.performance-filter select{border:1px solid #dce3ed;border-radius:9px;background:#fff;padding:10px 13px;color:#253047;font:600 .8rem inherit}
+.performance-subvalue{font-size:.68rem;color:#7d8798}
+.performance-section{margin:24px 0;padding:22px;background:#fff;border:1px solid #e7ebf2;border-radius:15px}
+.performance-section-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:20px}
+.performance-section-heading h2{font-size:1.15rem;margin:0}
+.performance-section-heading>span{font-size:.7rem;color:#7d8798}
+.performance-trend{display:flex;align-items:stretch;gap:10px;overflow-x:auto;padding:8px 2px 12px;min-height:230px}
+.performance-trend-item{flex:0 0 76px;display:flex;flex-direction:column;align-items:center;min-width:0}
+.performance-trend-value{font-size:.7rem;font-weight:800;color:#34445e;margin-bottom:7px}
+.performance-trend-track{height:135px;width:24px;display:flex;align-items:flex-end;border-radius:8px;background:#edf1f6;overflow:hidden}
+.performance-trend-track i{display:block;width:100%;min-height:2px;background:#7795bd;border-radius:7px}
+.performance-trend-date{font-size:.65rem;color:#7d8798;margin-top:8px}
+.performance-trend-name{max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.66rem;font-weight:700;color:#34445e;margin-top:4px}
+.performance-source-tag{font-size:.58rem;font-weight:700;border-radius:999px;padding:3px 6px;margin-top:5px}
+.performance-source-tag.imported{background:#edf2f8;color:#405775}
+.performance-source-tag.live{background:#edf7e5;color:#4f702d}
+.performance-subject-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.performance-subject-grid article{padding:17px;border:1px solid #e7ebf2;border-radius:12px;background:#fbfcfe}
+.performance-subject-grid h3{font-size:.9rem;margin:0 0 10px}
+.performance-subject-accuracy{display:block;font-size:1.25rem;margin-bottom:2px}
+.performance-subject-grid>.muted{font-size:.68rem}
+.performance-subject-grid .subject-track{margin:10px 0 13px}
+.performance-subject-grid dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
+.performance-subject-grid dl div{display:flex;justify-content:space-between;gap:6px;font-size:.7rem;padding:6px 0;border-bottom:1px solid #edf0f5}
+.performance-subject-grid dt{color:#7d8798}
+.performance-subject-grid dd{margin:0;font-weight:800;color:#34445e}
+.performance-subject-grid article>small{display:block;color:#7d8798;font-size:.65rem;margin-top:12px}
+.performance-test-list{display:grid;gap:0}
+.performance-test-list>div{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:18px;padding:13px 0;border-bottom:1px solid #edf0f5}
+.performance-test-list>div:last-child{border-bottom:0}
+.performance-test-list>div>div{display:grid;gap:4px;min-width:0}
+.performance-test-list strong{font-size:.78rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.performance-test-list small,.performance-test-list span{font-size:.68rem;color:#7d8798}
+.performance-test-list b{font-size:.78rem;white-space:nowrap}
+.performance-footnote{font-size:.7rem;line-height:1.5;color:#7d8798;margin:18px 0}
+@media(max-width:650px){.performance-section{padding:16px}.performance-section-heading{align-items:flex-start;flex-direction:column}.performance-subject-grid{grid-template-columns:1fr}.performance-test-list>div{grid-template-columns:minmax(0,1fr) auto;gap:7px}.performance-test-list>div>span{grid-column:1/-1}.performance-filter{justify-content:space-between}.performance-filter select{flex:1;max-width:210px}}

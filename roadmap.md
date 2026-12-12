@@ -133,3 +133,15 @@ Do not mark cloud persistence production-ready until two-user RLS isolation, off
 - [x] Provide historical detail, question-wise report, JSON export and print-to-PDF from the unified list.
 - [x] Keep restore/continue and live-attempt comparison actions unavailable for imported historical rows.
 - [ ] Verify mixed live/imported history ordering, report display, import refresh and mobile layout in the deployed preview.
+
+
+## Phase 11 — Combined overall performance
+
+- [x] Combine evaluated live OMR attempts and imported JSON/PDF historical summaries at the analytics layer without duplicating or migrating records.
+- [x] Add All tests / Imported results / New OMR tests filters.
+- [x] Calculate total evaluated tests, average score, best score and average available accuracy.
+- [x] Add chronological score trend and an included-tests breakdown with source labels.
+- [x] Aggregate Physics, Chemistry, Botany and Zoology marks, accuracy, correct, wrong, skipped, starred and review metrics only where source data exists.
+- [x] Keep blank starter templates out of score totals when they contain no verified score evidence.
+- [x] Preserve summary-only and partial-data boundaries; never infer question-level analytics from missing fields.
+- [ ] Verify combined metrics, filters, imported cloud refresh, responsive layout and date ordering in the deployed preview.
