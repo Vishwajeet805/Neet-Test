@@ -1,6 +1,6 @@
 # NEET Practice Platform — Roadmap
 
-> Living delivery plan. Last updated: 2026-12-12 (unified imported and live test history).
+> Living delivery plan. Last updated: 2026-12-12 (post-test mistake analysis).
 
 ## Product goal
 
@@ -145,3 +145,14 @@ Do not mark cloud persistence production-ready until two-user RLS isolation, off
 - [x] Keep blank starter templates out of score totals when they contain no verified score evidence.
 - [x] Preserve summary-only and partial-data boundaries; never infer question-level analytics from missing fields.
 - [ ] Verify combined metrics, filters, imported cloud refresh, responsive layout and date ordering in the deployed preview.
+
+
+## Phase 9 — Post-test mistake analysis
+
+- [x] Identify every incorrect question and every correct/incorrect question explicitly starred or flagged for review as requiring reflection.
+- [x] Offer seven structured root-cause categories: conceptual, factual, formula, calculation, question-reading, guessing and time-pressure.
+- [x] Capture an optional explanation of what went wrong and a concrete next-time correction/action plan per question.
+- [x] Persist analysis in the existing local attempt snapshot and pending-sync outbox; no new database table or migration is required because the cloud stores the complete attempt payload.
+- [x] Keep local save independent from cloud backup and show the actual backup outcome.
+- [ ] Verify analysis survives refresh, sign-out/sign-in and a second device after cloud sync.
+- [ ] Extend the same workflow to imported historical JSON question records in a later iteration; summary-only records cannot support question-level mistake analysis.
