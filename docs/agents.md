@@ -69,3 +69,9 @@
 48. Apply source filters consistently to every metric and visualization. Imported summary-only/partial records may contribute only verified fields; missing metrics stay unavailable and must never be replaced with zero.
 49. Exclude blank starter templates without score evidence from performance totals. Do not infer question-level analytics from missing historical question data.
 50. Preserve local-first historical reads and authenticated owner-scoped cloud reads; a cloud refresh failure must not hide locally saved historical results.
+
+
+51. Post-test mistake analysis must remain owner-scoped and must not alter submitted answers, answer keys, score calculations, or original star/review flags. Store it in the existing LocalAttempt snapshot and outbox; preserve compatibility with older snapshots where the field is absent.
+52. Mistake analysis must include wrong questions and questions explicitly starred or flagged for review, without duplicate entries. Keep the seven root-cause categories stable and test question eligibility/progress helpers.
+53. Save analysis to IndexedDB before cloud sync. Report local persistence and cloud backup independently; never claim cloud success if sync failed or is offline.
+54. Do not fabricate question-level mistake analysis for imported summary-only historical results. Extend imported JSON analysis only when verified question rows are available and the canonical schema/persistence path is updated consistently.

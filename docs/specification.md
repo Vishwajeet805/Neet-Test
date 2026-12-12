@@ -1,6 +1,6 @@
 # Product Specification — NEET OMR Practice
 
-> Last updated: 2026-12-12 (historical import score constraint hardening).
+> Last updated: 2026-12-12 (post-test mistake analysis).
 
 ## 1. Product scope
 
@@ -141,3 +141,14 @@ Subject-wise aggregation covers Physics, Chemistry, Botany and Zoology. It displ
 An imported starter template with no verified summary or subject score evidence is excluded from score totals, even if its schema contains a placeholder numeric marks field. Summary-only historical records contribute only known summary/subject metrics. Partial records contribute only populated fields. No question-level performance is inferred from missing question data. Live OMR analytics continue to include only attempts whose stage is result and whose result payload exists.
 
 Historical results are loaded from local IndexedDB first and refreshed from the authenticated owner's cloud query when configured. A cloud read failure leaves locally available records visible and displays a warning. The view refreshes after a successful historical import event. Source filtering applies consistently to all summary cards, charts, subject metrics and included-test rows.
+
+
+## 12. Post-test mistake analysis
+
+After an evaluated live OMR attempt, the owner-scoped attempt detail view lists every incorrect question and every question explicitly starred or marked for review. A question meeting more than one condition appears once. Correct unflagged questions are not included by default.
+
+For each listed question, the student can select one root-cause category: conceptual error, factual error, formula error, calculation error, question-reading error, guessing error, or time-pressure error. The student can also write an optional explanation and a concrete next-time correction/action plan. The view shows progress based on questions with a selected reason; notes alone do not count as a completed classification.
+
+Mistake analysis is stored as an optional per-question field in the existing LocalAttempt snapshot. Existing attempts without this field remain compatible. Saving uses the existing IndexedDB attempt + pending-sync outbox transaction and the existing authenticated owner-checked cloud snapshot payload; no new table, bucket, RLS policy or production database migration is introduced. The UI reports local save separately from cloud backup and must never claim backup success when the cloud queue reports an error or the app is offline. Analysis must not modify submitted answers, answer keys, scores, or starred/review flags.
+
+Imported historical results are not changed by this first iteration. Question-level analysis can be added to imported JSON only where question-level data exists; summary_only historical records must never be given fabricated questions or mistake reasons.
