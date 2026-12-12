@@ -7,6 +7,7 @@ import { flushPendingSyncQueue } from "./persistence/syncQueue";
 import { isCloudSyncConfigured } from "./persistence/cloudSync";
 import "./records.css";
 import { JsonHistoricalResults } from "./JsonHistoricalResults";
+import { HistoricalResultHistory } from "./HistoricalResultHistory";
 
 function useStudentAttempts(userId: string) {
   const [attempts, setAttempts] = useState<LocalAttempt[]>([]);
@@ -127,9 +128,11 @@ export function StudentHistory({ userId }: { userId: string }) {
     </section>
     {syncMessage && <div className="records-sync-message" role="status">{syncMessage}</div>}
     {error && <div className="records-notice">Cloud history could not refresh: {error}. Showing locally saved attempts.</div>}
-    {loading ? <div className="records-empty">Loading attempts…</div> : attempts.length === 0
-      ? <div className="records-empty"><h2>No attempts yet</h2><p>Your tests will appear here after you start practising.</p><Link className="cta" to="/exam">Start your first test →</Link></div>
-      : <div className="attempt-list">{attempts.map(attempt => <article className="attempt-card" key={attempt.id}>
+    {loading ? <div className="records-empty">Loading attempts…</div> : <div className="attempt-list">
+      <HistoricalResultHistory userId={userId}/>
+      {attempts.length === 0
+        ? <div className="records-empty"><h2>No live OMR attempts yet</h2><p>Imported historical tests appear above. New OMR attempts will appear here after you start practising.</p><Link className="cta" to="/exam">Start your first test →</Link></div>
+        : attempts.map(attempt => <article className="attempt-card" key={attempt.id}>
         <div className="attempt-card-head"><div><span className="attempt-date">{formatDate(attempt.createdAt)}</span><h2>{attempt.testName || "NEET OMR Practice"}</h2></div><span className={attempt.stage === "result" ? "attempt-pill done" : "attempt-pill"}>{statusLabel(attempt)}</span></div>
         <div className="attempt-card-actions"><label><input type="checkbox" checked={selectedIds.includes(attempt.id)} onChange={() => toggleCompare(attempt.id)} disabled={!selectedIds.includes(attempt.id) && selectedIds.length >= 2}/> Compare</label><Link to={`/history/${attempt.id}`}>View details →</Link><Link to={`/exam?attemptId=${encodeURIComponent(attempt.id)}`}>Restore / continue →</Link></div>
         {attempt.result ? <div className="attempt-metrics">
@@ -139,7 +142,8 @@ export function StudentHistory({ userId }: { userId: string }) {
           <div><small>Wrong</small><strong>{attempt.result.wrong}</strong></div>
           <div><small>Unattempted</small><strong>{attempt.result.skipped}</strong></div>
         </div> : <p className="muted">{attempt.answers.filter(answer => answer !== null).length}/180 responses recorded. Continue your saved OMR attempt in the examination workspace.</p>}
-      </article>)}</div>}
+      </article>)}
+    </div>}
     {selected.length === 2 && <section className="attempt-compare"><div className="compare-heading"><h2>Compare attempts</h2><button type="button" onClick={() => setSelectedIds([])}>Clear selection</button></div><div className="compare-grid"><div>Metric</div><div>{formatDate(selected[0].createdAt)}</div><div>{formatDate(selected[1].createdAt)}</div><div>Score</div><strong>{selected[0].result ? `${selected[0].result.marks} / 720` : "Not evaluated"}</strong><strong>{selected[1].result ? `${selected[1].result.marks} / 720` : "Not evaluated"}</strong><div>Accuracy</div><strong>{selected[0].result ? `${selected[0].result.accuracy.toFixed(1)}%` : "—"}</strong><strong>{selected[1].result ? `${selected[1].result.accuracy.toFixed(1)}%` : "—"}</strong><div>Correct / Wrong / Blank</div><strong>{selected[0].result ? `${selected[0].result.correct} / ${selected[0].result.wrong} / ${selected[0].result.skipped}` : "—"}</strong><strong>{selected[1].result ? `${selected[1].result.correct} / ${selected[1].result.wrong} / ${selected[1].result.skipped}` : "—"}</strong>{["Physics","Chemistry","Botany","Zoology"].map(name => <Fragment key={name}><div>{name} accuracy</div><strong>{selected[0].result?.subjectStats.find(row => row.name === name)?.accuracy.toFixed(1) ?? "—"}%</strong><strong>{selected[1].result?.subjectStats.find(row => row.name === name)?.accuracy.toFixed(1) ?? "—"}%</strong></Fragment>)}</div></section>}
     <div className="records-footer"><span>{attempts.length} saved {attempts.length === 1 ? "attempt" : "attempts"}</span><Link to="/exam">Open OMR workspace →</Link></div>
   </div>;

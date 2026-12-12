@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { HistoricalResult, HistoricalResultsExport } from "./historicalResults";
-import { createHistoricalResultTemplate, exportHistoricalResults, parseHistoricalResultsJson, SUBJECT_KEYS, SUBJECT_LABELS } from "./historicalResults";
+import { createHistoricalResultTemplate, exportHistoricalResults, parseHistoricalResultsJson } from "./historicalResults";
 import { getAllHistoricalResults, saveHistoricalResultLocal } from "./persistence/attemptDb";
 import { isCloudSyncConfigured, listCloudHistoricalResults, saveHistoricalResultToCloud } from "./persistence/cloudSync";
 import "./historical-results.css";
@@ -22,7 +22,6 @@ function mergeResults(local: HistoricalResult[], cloud: HistoricalResult[]) {
   }
   return [...byId.values()].sort((a, b) => b.importedAt - a.importedAt);
 }
-const numberOrDash = (value: number | null) => value === null ? "Unavailable" : String(value);
 function templateExport(): HistoricalResultsExport {
   return {
     schemaVersion: "1.0",
@@ -38,8 +37,6 @@ export function JsonHistoricalResults({ userId }: { userId: string }) {
   const [results, setResults] = useState<HistoricalResult[]>([]);
   const [pending, setPending] = useState<HistoricalResultsExport | null>(null);
   const [duplicates, setDuplicates] = useState<string[]>([]);
-  const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -55,11 +52,7 @@ export function JsonHistoricalResults({ userId }: { userId: string }) {
     setResults(mergeResults(local, cloud));
   };
   useEffect(() => {
-    let active = true;
-    setLoading(true);
-    void refresh().catch(reason => setError(reason instanceof Error ? reason.message : "Could not load historical results."))
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
+    void refresh().catch(reason => setError(reason instanceof Error ? reason.message : "Could not load historical results."));
   }, [userId]);
 
   const fullCount = useMemo(() => results.filter(row => row.dataCompleteness === "full").length, [results]);
@@ -105,6 +98,7 @@ export function JsonHistoricalResults({ userId }: { userId: string }) {
         }
       }
       setPending(null);
+      window.dispatchEvent(new Event("historical-results-updated"));
       setMessage(`Imported ${saved} result(s) locally. ${backedUp} backed up to Supabase; ${saved - backedUp} remain local and can be retried.`);
       await refresh();
     } catch (reason) {
@@ -130,14 +124,14 @@ export function JsonHistoricalResults({ userId }: { userId: string }) {
       setMessage(`Backed up ${synced} historical result(s). Other records remain safely saved on this device.`);
     } finally { setBusy(false); }
   };
-  const exportOne = (result: HistoricalResult) => downloadJson(`${result.test.name.replace(/[^a-z0-9-_]+/gi, "-")}-result.json`, exportHistoricalResults([result]));
   const exportAll = () => downloadJson("neet-practice-historical-results.json", exportHistoricalResults(results));
 
   return <section className="historical-json">
     <div className="historical-json-head">
-      <div><h2>Historical results</h2><p>Import and export detailed result records using the versioned NEET.practice JSON format.</p></div>
+      <div><h2>Import historical tests</h2><p>Imported tests appear alongside your regular attempts in the Test history list below.</p></div>
       <div className="historical-json-actions">
         <button type="button" className="secondary" onClick={() => downloadJson("neet-practice-8-results-template.json", templateExport())}>Download 8-result template</button>
+        {cloudEnabled && results.some(row => row.syncStatus === "pending") && <button type="button" className="secondary" onClick={() => void retryPending()} disabled={busy}>{busy ? "Syncing…" : "Retry pending backups"}</button>}
         <button type="button" onClick={exportAll} disabled={!results.length}>Export all JSON</button>
         <label className="json-file-button">Import JSON<input type="file" accept="application/json,.json" disabled={busy} onChange={event => { void parseFile(event.target.files?.[0]); event.currentTarget.value = ""; }}/></label>
       </div>
@@ -152,23 +146,6 @@ export function JsonHistoricalResults({ userId }: { userId: string }) {
       <div className="historical-json-actions"><button className="secondary" type="button" onClick={() => setPending(null)}>Cancel</button><button type="button" onClick={() => void confirmImport()} disabled={busy || !pending.results.length}>{busy ? "Importing…" : `Confirm import ${pending.results.length} result(s)`}</button></div>
     </div>}
     {duplicates.length > 0 && <p className="historical-json-note">{duplicates.length} duplicate result ID(s) detected and skipped.</p>}
-    <div className="historical-json-list-head"><h3>Saved result records ({results.length})</h3>{cloudEnabled && results.some(row => row.syncStatus === "pending") && <button className="secondary" type="button" onClick={() => void retryPending()} disabled={busy}>{busy ? "Syncing…" : "Retry pending backups"}</button>}</div>
-    {loading ? <p className="muted">Loading historical results…</p> : results.length === 0
-      ? <p className="muted">No historical JSON results yet. Download the 8-result template, fill it with verified MS1–MS8 values, then import it.</p>
-      : results.map(result => <article className="historical-json-card" key={result.resultId}>
-        <div className="historical-json-card-head">
-          <div><strong>{result.test.name}</strong><small>{result.test.date ?? "Date unavailable"} · {result.dataCompleteness.replace("_", " ")} data</small></div>
-          <div className="historical-json-score"><b>{result.summary.marks}</b><span>/ {result.test.maxMarks}</span></div>
-        </div>
-        <div className="historical-json-meta"><span>{numberOrDash(result.summary.correct)} correct</span><span>{numberOrDash(result.summary.wrong)} wrong</span><span>{numberOrDash(result.summary.skipped)} skipped</span><span>{result.summary.accuracy === null ? "Accuracy unavailable" : `${result.summary.accuracy.toFixed(2)}% accuracy`}</span><span>{result.syncStatus === "synced" ? "Cloud backed up" : "Saved locally · backup pending"}</span></div>
-        <div className="historical-json-actions"><button className="secondary" type="button" onClick={() => setExpandedId(expandedId === result.resultId ? null : result.resultId)}>{expandedId === result.resultId ? "Hide report" : "Open detailed report"}</button><button className="secondary" type="button" onClick={() => exportOne(result)}>Download JSON</button><button className="secondary" type="button" onClick={() => { setExpandedId(result.resultId); window.setTimeout(() => window.print(), 100); }}>Print / Save PDF</button></div>
-        {expandedId === result.resultId && <div className="historical-json-report">
-          <h3>{result.test.name} — Detailed Result</h3>
-          <p>{result.test.date ?? "Exam date unavailable"} · {result.summary.marks} / {result.test.maxMarks}</p>
-          <div className="historical-json-subjects">{SUBJECT_KEYS.map(key => { const s = result.subjects[key]; return <section key={key}><h4>{SUBJECT_LABELS[key]}</h4><dl>{(["correct","wrong","skipped","marks","maxMarks","accuracy","starred","review"] as const).map(field => <div key={field}><dt>{field === "starred" ? "Starred" : field === "review" ? "Review" : field}</dt><dd>{s[field] === null ? "Unavailable" : field === "accuracy" ? `${s[field]}%` : s[field]}</dd></div>)}</dl></section>; })}</div>
-          <h4>Question-wise analysis</h4><div className="historical-json-table-wrap"><table><thead><tr><th>Q</th><th>Subject</th><th>Selected</th><th>Correct</th><th>Status</th><th>Marks</th><th>Star</th><th>Review</th></tr></thead><tbody>{result.questions.map(q => <tr key={q.number}><td>{q.number}</td><td>{SUBJECT_LABELS[q.subject]}</td><td>{q.selectedAnswer ?? "Unavailable"}</td><td>{q.correctAnswer ?? "Unavailable"}</td><td>{q.status}</td><td>{q.marksAwarded ?? "Unavailable"}</td><td>{q.starred === null ? "Unavailable" : q.starred ? "Yes" : "No"}</td><td>{q.review === null ? "Unavailable" : q.review ? "Yes" : "No"}</td></tr>)}</tbody></table></div>
-        </div>}
-      </article>)}
     <span className="sr-only">{fullCount} complete question-level reports available.</span>
   </section>;
 }

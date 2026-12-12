@@ -21,7 +21,10 @@
 17. Do not start admin work until student attempt persistence, history and privacy are stable.
 18. Keep attempt detail, restore and comparison views owner-scoped; never trust a URL attempt ID without verifying both the authenticated user and the stored attempt owner. Restore a selected cloud snapshot into IndexedDB before opening it for editing. Keep comparisons read-only.
 19. For every exposed Supabase table, grant only the minimum PostgreSQL privileges required by the intended client role, then enforce row ownership with RLS. RLS policies do not replace table grants. Keep anon access revoked for private student data.
-20. A failed pending snapshot must remain in the outbox, but must not block attempts later in the queue from syncing. Add tests for successful acknowledgement, failure retention, and continued processing.\n21. Admin roles must be stored in a non-exposed schema; never authorize from user-editable user_metadata or a frontend email check.\n22. Any admin RPC must verify auth.uid() against the private role table, use a fixed search_path when SECURITY DEFINER is required, revoke PUBLIC/anon execution, and return only the minimum required data.\n23. Never expose service-role credentials in browser code or return raw attempt payloads / private Storage paths from admin summary endpoints.
+20. A failed pending snapshot must remain in the outbox, but must not block attempts later in the queue from syncing. Add tests for successful acknowledgement, failure retention, and continued processing.
+21. Admin roles must be stored in a non-exposed schema; never authorize from user-editable user_metadata or a frontend email check.
+22. Any admin RPC must verify auth.uid() against the private role table, use a fixed search_path when SECURITY DEFINER is required, revoke PUBLIC/anon execution, and return only the minimum required data.
+23. Never expose service-role credentials in browser code or return raw attempt payloads / private Storage paths from admin summary endpoints.
 
 ## Supabase cloud sync
 
@@ -59,3 +62,4 @@
 43. IndexedDB upgrades must be additive. Version 3 adds the historical-results store without deleting or rewriting existing attempts or pending-sync records.
 44. Legacy summary-only historical rows remain readable as summary_only; do not synthesize question-level data for them.
 45. JSON import/export must round-trip the same schema version and result IDs. Test duplicate handling, invalid schema, malformed question arrays, and export privacy.
+46. Render imported historical results inline in the unified Test history list with a clear Imported label. Keep their source table and owner-scoped RLS separate from live OMR attempts; do not fabricate attempts or expose restore/continue or live-attempt comparison actions for imported rows.

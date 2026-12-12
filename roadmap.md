@@ -1,6 +1,6 @@
 # NEET Practice Platform — Roadmap
 
-> Living delivery plan. Last updated: 2026-12-12 (historical score constraint hardening).
+> Living delivery plan. Last updated: 2026-12-12 (unified imported and live test history).
 
 ## Product goal
 
@@ -123,3 +123,13 @@ Do not mark cloud persistence production-ready until two-user RLS isolation, off
 - [ ] Populate the eight historical MS1–MS8 records from the original reports after all values are manually verified.
 - [ ] Verify import, local persistence, cloud backup/retry, duplicate handling, export/re-import, report display and two-student RLS isolation.
 - [ ] Replace the starter template with verified source data; do not invent question-level answers, dates, starred or review flags.
+
+
+## Phase 10 — Unified test history
+
+- [x] Display JSON-imported historical results inline with live OMR attempts in one Test history list.
+- [x] Use a consistent test-card layout and an explicit Imported label for historical records.
+- [x] Preserve separate storage, owner-scoped cloud access and local-first persistence; do not duplicate imported rows into live attempts.
+- [x] Provide historical detail, question-wise report, JSON export and print-to-PDF from the unified list.
+- [x] Keep restore/continue and live-attempt comparison actions unavailable for imported historical rows.
+- [ ] Verify mixed live/imported history ordering, report display, import refresh and mobile layout in the deployed preview.
