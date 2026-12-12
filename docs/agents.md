@@ -63,3 +63,9 @@
 44. Legacy summary-only historical rows remain readable as summary_only; do not synthesize question-level data for them.
 45. JSON import/export must round-trip the same schema version and result IDs. Test duplicate handling, invalid schema, malformed question arrays, and export privacy.
 46. Render imported historical results inline in the unified Test history list with a clear Imported label. Keep their source table and owner-scoped RLS separate from live OMR attempts; do not fabricate attempts or expose restore/continue or live-attempt comparison actions for imported rows.
+
+
+47. Overall Performance must aggregate live evaluated OMR attempts and imported historical results at the presentation/analytics layer only; never duplicate imported rows into the live attempts table.
+48. Apply source filters consistently to every metric and visualization. Imported summary-only/partial records may contribute only verified fields; missing metrics stay unavailable and must never be replaced with zero.
+49. Exclude blank starter templates without score evidence from performance totals. Do not infer question-level analytics from missing historical question data.
+50. Preserve local-first historical reads and authenticated owner-scoped cloud reads; a cloud refresh failure must not hide locally saved historical results.
