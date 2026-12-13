@@ -80,3 +80,53 @@
 .omr-table-wrap td.wrong{color:var(--bad)}
 .omr-table-wrap td.skipped{color:var(--dim)}
 .omr-result-overview+.omr-panel{margin-top:22px}
+
+
+/* Contrast correction: pair every tinted result surface with its own readable foreground. */
+.omr-app{
+  --result-blue-text:#1d4ed8;
+  --result-amber-text:#92400e;
+  --result-green-text:#166534;
+  --result-purple-text:#6b21a8;
+  --result-teal-text:#115e59;
+  --result-muted:#475569;
+}
+:root[data-theme="dark"] .omr-app{
+  --result-blue-text:#dbeafe;
+  --result-amber-text:#fef3c7;
+  --result-green-text:#dcfce7;
+  --result-purple-text:#f3e8ff;
+  --result-teal-text:#ccfbf1;
+  --result-muted:#d4deeb;
+}
+.omr-result-grid article{color:var(--fg)}
+.omr-result-grid article small{color:var(--result-muted)}
+.omr-result-grid article b{color:var(--fg)}
+.omr-result-grid .score small,.omr-result-grid .score b{color:var(--result-blue-text)}
+.omr-result-grid .metric-correct small,.omr-result-grid .metric-correct b{color:var(--result-green-text)}
+.omr-result-grid .metric-wrong small,.omr-result-grid .metric-wrong b{color:var(--bad)}
+.omr-result-grid .metric-unattempted small,.omr-result-grid .metric-unattempted b{color:var(--result-amber-text)}
+.omr-result-grid .metric-accuracy small,.omr-result-grid .metric-accuracy b{color:var(--result-teal-text)}
+.omr-result-grid .metric-starred small,.omr-result-grid .metric-starred b{color:var(--result-purple-text)}
+.omr-result-grid .metric-attempted small,.omr-result-grid .metric-attempted b{color:var(--result-blue-text)}
+.omr-result-grid .metric-review small,.omr-result-grid .metric-review b{color:var(--result-purple-text)}
+.omr-subject-results article{color:var(--fg)}
+.omr-subject-results article h3{color:var(--fg)}
+.omr-subject-results article h3 small{color:var(--result-muted)}
+.omr-subject-results article p{color:var(--fg)!important}
+.omr-subject-results .subject-physics h3,
+.omr-subject-results .subject-physics p{color:var(--result-blue-text)!important}
+.omr-subject-results .subject-chemistry h3,
+.omr-subject-results .subject-chemistry p{color:var(--result-amber-text)!important}
+.omr-subject-results .subject-botany h3,
+.omr-subject-results .subject-botany p{color:var(--result-green-text)!important}
+.omr-subject-results .subject-zoology h3,
+.omr-subject-results .subject-zoology p{color:var(--result-purple-text)!important}
+.omr-table-wrap{color:var(--fg)}
+.omr-table-wrap th{color:var(--dim)}
+.omr-table-wrap td{color:var(--fg)}
+.omr-table-wrap td.correct{color:var(--good)!important}
+.omr-table-wrap td.wrong{color:var(--bad)!important}
+.omr-table-wrap td.skipped{color:var(--dim)!important}
+.omr-result-overview .omr-bottom span,
+.omr-result-overview .omr-result-subtitle{color:var(--dim)}
