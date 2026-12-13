@@ -6,6 +6,7 @@ type ThemePreference="light"|"dark"|"system";
 function Shell(){
  const{user}=useAuth();const nav=useNavigate();
  const[theme,setTheme]=useState<ThemePreference>(()=>{const saved=localStorage.getItem("neet-theme");return saved==="light"||saved==="dark"?saved:"system"});
+ useEffect(()=>{const syncTheme=(event:Event)=>{const next=(event as CustomEvent<ThemePreference>).detail;if(next==="light"||next==="dark"||next==="system")setTheme(next)};window.addEventListener("neet-theme-change",syncTheme);return()=>window.removeEventListener("neet-theme-change",syncTheme)},[]);
  useEffect(()=>{
   const root=document.documentElement;const media=window.matchMedia("(prefers-color-scheme: dark)");
   const apply=()=>{const resolved=theme==="system"?(media.matches?"dark":"light"):theme;root.dataset.theme=resolved;document.querySelector('meta[name="theme-color"]')?.setAttribute("content",resolved==="dark"?"#101827":"#f8fafc")};
