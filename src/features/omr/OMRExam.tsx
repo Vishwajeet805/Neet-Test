@@ -180,6 +180,7 @@ export function OMRExam({ userId }: { userId: string }) {
     return () => window.clearInterval(interval);
   }, [attempt?.id, attempt?.stage, attempt?.timerPaused, attempt?.deadlineAt, updateAttempt]);
 
+  useEffect(() => { const syncResolvedTheme = (event: Event) => { const next = (event as CustomEvent<"light" | "dark">).detail; if (next === "light" || next === "dark") setTheme(next); }; window.addEventListener("neet-theme-resolved", syncResolvedTheme); return () => window.removeEventListener("neet-theme-resolved", syncResolvedTheme); }, []);
   const toggleTheme = () => { const next = theme === "dark" ? "light" : "dark"; setTheme(next); document.documentElement.dataset.theme = next; window.dispatchEvent(new CustomEvent("neet-theme-change", { detail: next })); };
 
   const remaining = useMemo(() => {
