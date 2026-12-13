@@ -18,7 +18,7 @@ function ThemeProvider({children}:{children:ReactNode}){
 }
 function ThemeControl(){
  const{theme,setTheme}=useContext(ThemeCtx);const label=theme==="system"?"System":theme==="light"?"Light":"Dark";
- const next=()=>setTheme(current=>current==="light"?"dark":current==="dark"?"system":"light");
+ const next=()=>setTheme(theme==="light"?"dark":theme==="dark"?"system":"light");
  return <button className="theme-toggle" type="button" onClick={next} aria-label={`Change appearance. Current setting: ${label}`} title="Cycle Light, Dark and System appearance"><span aria-hidden="true">{theme==="dark"?"☾":theme==="light"?"☀":"◐"}</span> Appearance · {label}</button>;
 }
 function Shell(){
