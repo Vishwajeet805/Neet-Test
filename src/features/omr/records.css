@@ -54,3 +54,39 @@
 
 /* Post-test mistake analysis */
 .mistake-analysis-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:18px}.mistake-analysis-heading h2{margin:0 0 7px}.mistake-analysis-heading .muted{margin:0;line-height:1.5;font-size:.78rem}.mistake-analysis-heading>strong{white-space:nowrap;font-size:.78rem;color:var(--color-info);background:var(--color-info-bg);border-radius:999px;padding:7px 10px}.mistake-analysis-list{display:grid;gap:13px}.mistake-analysis-item{padding:17px;border:1px solid var(--color-border);border-radius:12px;background:var(--color-surface-subtle)}.mistake-question-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.mistake-question-head>strong{font-size:.9rem}.mistake-status{font-size:.65rem;font-weight:800;padding:5px 8px;border-radius:999px;background:var(--color-warning-bg);color:var(--color-warning)}.mistake-status.wrong{background:var(--color-error-bg);color:var(--color-error)}.mistake-analysis-item>.muted{font-size:.72rem;margin:8px 0 14px}.mistake-analysis-item label{display:grid;gap:7px;margin-top:12px;font-size:.74rem;font-weight:700;color:var(--color-text-secondary-strong)}.mistake-analysis-item select,.mistake-analysis-item textarea{width:100%;border:1px solid var(--color-border-strong);border-radius:8px;background:var(--color-surface);padding:10px 11px;color:var(--color-text-primary);font:500 .78rem inherit}.mistake-analysis-item textarea{resize:vertical;line-height:1.5}.mistake-analysis-footer{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:18px}.mistake-analysis-footer p{font-size:.73rem;color:var(--color-success);margin:0;line-height:1.5}@media(max-width:520px){.mistake-analysis-heading{flex-direction:column}.mistake-analysis-footer .backup-retry{width:100%}}
+
+
+/* History actions: clear visual hierarchy in both light and dark themes. */
+.records-page .backup-retry,
+.records-page .historical-json button:not(.secondary):not(:disabled),
+.records-page .historical-json .json-file-button,
+.records-page .legacy-import-actions button:not(.legacy-import-cancel) {
+  background:var(--color-primary);
+  color:var(--color-on-primary);
+  border:1px solid var(--color-primary);
+  box-shadow:0 3px 10px rgba(159,206,69,.14);
+}
+.records-page .backup-retry:hover,
+.records-page .historical-json button:not(.secondary):not(:disabled):hover,
+.records-page .historical-json .json-file-button:hover,
+.records-page .legacy-import-actions button:not(.legacy-import-cancel):hover {
+  background:var(--color-primary-hover);
+  border-color:var(--color-primary-hover);
+}
+.records-page .attempt-card-actions button.secondary,
+.records-page .historical-json button.secondary,
+.records-page .historical-json .secondary,
+.records-page .legacy-import-actions .legacy-import-cancel,
+.records-page .compare-heading button {
+  background:var(--color-surface-subtle);
+  color:var(--color-text-primary);
+  border:1px solid var(--color-border-strong);
+}
+.records-page .attempt-card-actions button.secondary:hover,
+.records-page .historical-json button.secondary:hover,
+.records-page .historical-json .secondary:hover,
+.records-page .legacy-import-actions .legacy-import-cancel:hover,
+.records-page .compare-heading button:hover {
+  background:var(--color-surface-raised);
+  border-color:var(--color-focus);
+}

@@ -24,7 +24,7 @@
   --color-nav-bg:var(--navy-950); --color-nav-text:#aeb9ca; --color-nav-active-bg:var(--navy-800);
   --color-nav-active-text:#d7f48e; --color-nav-border:#2b3850; --color-brand-deep:var(--navy-900);
   --color-focus:#6f963a; --color-focus-ring:rgba(159,206,69,.32);
-  --color-success:#476e28; --color-success-bg:#eff8e9; --color-success-border:#cfe4bb;
+  --color-success:#476e28; --color-on-success:#ffffff; --color-success-bg:#eff8e9; --color-success-border:#cfe4bb;
   --color-warning:#785e22; --color-warning-bg:#fff7e4; --color-warning-border:#ead9a9;
   --color-error:#ad3b35; --color-error-bg:#fff0ef; --color-error-border:#f0c7c3;
   --color-info:#405775; --color-info-bg:#edf2f8; --color-info-border:#cbd8e8;
@@ -53,7 +53,7 @@
   --color-text-muted:#91a1b8; --color-text-secondary-strong:#d8e0ec;
   --color-primary-strong:#c5f36b; --color-primary-soft:#2a3b29;
   --color-focus:#c5f36b; --color-focus-ring:rgba(197,243,107,.28);
-  --color-success:#8bd8a7; --color-success-bg:#1d392f; --color-success-border:#315c49;
+  --color-success:#8bd8a7; --color-on-success:#142b21; --color-success-bg:#1d392f; --color-success-border:#315c49;
   --color-warning:#f0d28a; --color-warning-bg:#3b3322; --color-warning-border:#685632;
   --color-error:#ffaaa4; --color-error-bg:#402b30; --color-error-border:#714147;
   --color-info:#b8cbe5; --color-info-bg:#263b55; --color-info-border:#49617f;
@@ -81,9 +81,13 @@ code { font-family:var(--font-mono); background:var(--color-surface-subtle); pad
 .eyebrow { font-size:.68rem; letter-spacing:.16em; font-weight:800; color:var(--color-text-tertiary); text-transform:uppercase; }
 .shell { min-height:100vh; }
 .sidebar { position:fixed; inset:0 auto 0 0; width:245px; background:var(--color-nav-bg); color:var(--color-text-inverse); padding:26px 18px; display:flex; flex-direction:column; }
-.brand { font:800 1.2rem var(--font-heading); margin-bottom:42px; color:var(--color-text-inverse); }
-.brand b { display:inline-grid; place-items:center; width:34px; height:34px; border-radius:10px; background:var(--color-primary); color:#172033; margin-right:8px; }
-.brand span { color:var(--color-text-muted); }
+.brand { display:flex; align-items:center; gap:10px; font:800 1.2rem var(--font-heading); margin-bottom:42px; color:var(--color-text-inverse); }
+.brand img { display:block; width:38px; height:38px; flex:0 0 38px; border-radius:12px; }
+.brand-name { color:var(--color-text-inverse); letter-spacing:-.045em; }
+.brand-auth { margin-bottom:34px; }
+.brand-auth .brand-name { color:var(--color-text-primary); }
+.brand-auth .brand-suffix { color:var(--color-text-secondary); }
+.brand-suffix { color:var(--color-text-inverse-muted); font-weight:650; }
 .sidebar>small { color:var(--color-text-inverse-muted); font-size:.63rem; letter-spacing:.15em; margin:0 10px 14px; }
 .sidebar nav { display:grid; gap:6px; }
 .sidebar nav a,.ghost { padding:12px; border-radius:9px; color:var(--color-nav-text); font-size:.84rem; }
@@ -114,8 +118,8 @@ button:disabled { opacity:.55; cursor:not-allowed; }
 .auth-card label { display:grid; gap:7px; font-size:.78rem; font-weight:700; color:var(--color-text-secondary-strong); }
 .auth-card input { width:100%; height:46px; background:var(--color-bg); color:var(--color-text-primary); border:1px solid var(--color-border-strong); border-radius:8px; padding:0 12px; outline:none; }
 .auth-card input:focus { border-color:var(--color-focus); box-shadow:0 0 0 3px var(--color-focus-ring); }
-.auth-card button { width:100%; background:var(--color-brand-deep); color:var(--color-text-inverse); height:47px; }
-.auth-card button:hover { background:var(--navy-800); }
+.auth-card button { width:100%; background:var(--color-primary); color:var(--color-on-primary); height:47px; box-shadow:0 5px 14px rgba(159,206,69,.16); }
+.auth-card button:hover { background:var(--color-primary-hover); }
 .auth-card button:disabled { opacity:.5; cursor:not-allowed; }
 .center { text-align:center; }
 .error,.success,.notice { padding:12px; border:1px solid transparent; border-radius:8px; font-size:.78rem; line-height:1.5; }
