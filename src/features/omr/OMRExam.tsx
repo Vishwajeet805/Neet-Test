@@ -38,7 +38,7 @@ export function OMRExam({ userId }: { userId: string }) {
   const [cloudRetry, setCloudRetry] = useState(0);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [theme, setTheme] = useState(() => localStorage.getItem("neet-theme") === "light" ? "light" : "dark");
+  const [theme, setTheme] = useState(() => document.documentElement.dataset.theme === "light" ? "light" : "dark");
   const [now, setNow] = useState(Date.now());
   const [filter, setFilter] = useState<ResultFilter>("all");
   const [keyTextVisible, setKeyTextVisible] = useState(false);
@@ -180,7 +180,7 @@ export function OMRExam({ userId }: { userId: string }) {
     return () => window.clearInterval(interval);
   }, [attempt?.id, attempt?.stage, attempt?.timerPaused, attempt?.deadlineAt, updateAttempt]);
 
-  useEffect(() => { localStorage.setItem("neet-theme", theme); }, [theme]);
+  const toggleTheme = () => { const next = theme === "dark" ? "light" : "dark"; setTheme(next); document.documentElement.dataset.theme = next; window.dispatchEvent(new CustomEvent("neet-theme-change", { detail: next })); };
 
   const remaining = useMemo(() => {
     if (!attempt) return TEST_DURATION_SECONDS;
@@ -287,7 +287,7 @@ export function OMRExam({ userId }: { userId: string }) {
   if (tabLock !== "held") return <section className="omr-app" data-theme={theme}><main className="omr-container"><section className="omr-panel omr-start"><span className="omr-eyebrow">LOCAL ATTEMPT PROTECTION</span><h1>OMR workspace unavailable</h1><div className="omr-alert error">{error || "Could not secure this OMR workspace."}</div><p>Only one tab per signed-in account can edit local attempts at a time. This prevents two tabs from overwriting each other's autosaved answers.</p><button className="omr-btn primary full" onClick={() => window.location.reload()}>Try again</button></section></main></section>;
   if (!attempt || attempt.stage === "home") {
     return <section className="omr-app" data-theme={theme}>
-      <header className="omr-topbar"><b>NEET OMR Practice</b><button className="omr-btn ghost" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>☼ / ☾</button></header>
+      <header className="omr-topbar"><b>NEET OMR Practice</b><button className="omr-btn ghost" onClick={toggleTheme}>☼ / ☾</button></header>
       <main className="omr-container"><section className="omr-panel omr-start">
         <span className="omr-eyebrow">PHYSICAL PAPER · DIGITAL OMR</span><h1>NEET OMR Answer Sheet</h1>
         <div className="omr-stat-grid"><div><b>180</b><span>Questions</span></div><div><b>180</b><span>Minutes</span></div><div><b>720</b><span>Maximum marks</span></div></div>
