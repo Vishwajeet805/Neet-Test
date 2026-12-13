@@ -288,7 +288,7 @@ export function OMRExam({ userId }: { userId: string }) {
   if (tabLock !== "held") return <section className="omr-app" data-theme={theme}><main className="omr-container"><section className="omr-panel omr-start"><span className="omr-eyebrow">LOCAL ATTEMPT PROTECTION</span><h1>OMR workspace unavailable</h1><div className="omr-alert error">{error || "Could not secure this OMR workspace."}</div><p>Only one tab per signed-in account can edit local attempts at a time. This prevents two tabs from overwriting each other's autosaved answers.</p><button className="omr-btn primary full" onClick={() => window.location.reload()}>Try again</button></section></main></section>;
   if (!attempt || attempt.stage === "home") {
     return <section className="omr-app" data-theme={theme}>
-      <header className="omr-topbar"><b>NEET OMR Practice</b><button className="omr-btn ghost" onClick={toggleTheme}>☼ / ☾</button></header>
+      <header className="omr-topbar"><div className="omr-brand-lockup"><img src="/neet-practice-mark.svg" alt=""/><div><strong>NEET<span>.practice</span></strong><small>OMR practice workspace</small></div></div><button className="omr-btn ghost" type="button" onClick={toggleTheme} aria-label="Toggle light and dark appearance">☼ / ☾ Appearance</button></header>
       <main className="omr-container"><section className="omr-panel omr-start">
         <span className="omr-eyebrow">PHYSICAL PAPER · DIGITAL OMR</span><h1>NEET OMR Answer Sheet</h1>
         <div className="omr-stat-grid"><div><b>180</b><span>Questions</span></div><div><b>180</b><span>Minutes</span></div><div><b>720</b><span>Maximum marks</span></div></div>
