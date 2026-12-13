@@ -16,7 +16,7 @@ function ThemeProvider({children}:{children:ReactNode}){
  },[theme]);
  return <ThemeCtx.Provider value={{theme,setTheme}}>{children}</ThemeCtx.Provider>;
 }
-function Brand({inverse=false}:{inverse?:boolean}){return <div className={inverse?"brand brand-auth":"brand"} role="img" aria-label="NEET.mock"><img src="/neet-mock-mark.svg" alt=""/><span className="brand-name">NEET<span className="brand-suffix">.practice</span></span></div>}
+function Brand({inverse=false}:{inverse?:boolean}){return <div className={inverse?"brand brand-auth":"brand"} role="img" aria-label="NEET.mock"><img src="/neet-mock-mark.svg" alt=""/><span className="brand-name">NEET<span className="brand-suffix">.mock</span></span></div>}
 function ThemeControl(){
  const{theme,setTheme}=useContext(ThemeCtx);const label=theme==="system"?"System":theme==="light"?"Light":"Dark";
  const next=()=>setTheme(theme==="light"?"dark":theme==="dark"?"system":"light");
