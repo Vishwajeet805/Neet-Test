@@ -1,4 +1,4 @@
-# NEET Practice Platform — React Migration
+# NEET.mock — React Migration
 
 This repository contains the React + Vite + TypeScript student application while preserving the original Vanilla JS application under legacy/ as the migration reference.
 
