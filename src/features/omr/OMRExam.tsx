@@ -276,10 +276,10 @@ export function OMRExam({ userId }: { userId: string }) {
   };
   const printResult = () => {
     const previousTitle = document.title;
-    const safeName = (attempt?.testName || "NEET OMR Practice").normalize("NFKC")
+    const safeName = (attempt?.testName || "NEET.practice OMR Practice").normalize("NFKC")
       .replace(/[\\/:*?\"<>|]+/g, "-").replace(/[. ]+$/g, "").trim().slice(0, 100);
     const restoreTitle = () => { document.title = previousTitle; };
-    document.title = safeName || "NEET OMR Practice";
+    document.title = safeName || "NEET.practice OMR Practice";
     window.addEventListener("afterprint", restoreTitle, { once: true });
     window.print();
   };
@@ -344,7 +344,7 @@ export function OMRExam({ userId }: { userId: string }) {
         </section>
       </>}
       {attempt.stage === "result" && result && <>
-        <section className="omr-panel"><span className="omr-eyebrow">ATTEMPT EVALUATED</span><h1>{attempt.testName || "NEET OMR Practice"}</h1><p className="omr-result-subtitle">Your result · {new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(attempt.createdAt))}</p>
+        <section className="omr-panel"><span className="omr-eyebrow">ATTEMPT EVALUATED</span><h1>{attempt.testName || "NEET.practice OMR Practice"}</h1><p className="omr-result-subtitle">Your result · {new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(attempt.createdAt))}</p>
           <div className="omr-result-grid"><article className="score"><small>Score</small><b>{result.marks} / {result.maxMarks}</b></article>
             {[["Correct", result.correct], ["Wrong", result.wrong], ["Unattempted", result.skipped], ["Accuracy", `${result.accuracy.toFixed(2)}%`], ["Attempted", result.attempted], ["Starred", result.starredCount], ["Review", result.reviewCount]].map(([label, value]) => <article key={label}><small>{label}</small><b>{value}</b></article>)}
           </div><div className="omr-bottom"><span>Saved on this device · cloud backup status shown above</span><button className="omr-btn primary" onClick={printResult}>Print / Save result PDF</button></div>
